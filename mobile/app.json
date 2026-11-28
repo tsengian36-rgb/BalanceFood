@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "BalanceFood",
+    "slug": "balancefood",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "cl.utem.balancefood",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "BalanceFood usa tu ubicación para mostrarte los locales más cercanos."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F4A62A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "cl.utem.balancefood",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BalanceFood usa tu ubicación para mostrarte los locales más cercanos."
+        }
+      ]
+    ],
+    "scheme": "balancefood"
+  }
+}
