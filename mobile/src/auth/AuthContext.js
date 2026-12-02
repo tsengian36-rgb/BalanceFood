@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { setUnauthorizedHandler } from "../api/client";
 import { authApi } from "../api/endpoints";
+import { loadApiUrl } from "../config";
+import { clearCache, readCache, writeCache } from "../offline/cache";
+import { clearPending } from "../offline/pendingExpenses";
 import { tokenStorage } from "./tokenStorage";
 
 const AuthContext = createContext(null);
@@ -18,14 +21,26 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
-  // Al abrir la app se intenta recuperar la sesión con el token guardado en SecureStore.
+  // Al abrir la app: se carga la URL del servidor elegida y se recupera la sesión
+  // con el token guardado en SecureStore.
   useEffect(() => {
     (async () => {
       try {
+        await loadApiUrl();
         const token = await tokenStorage.get();
-        if (token) setUser(await authApi.me());
-      } catch {
-        await tokenStorage.clear();
+        if (token) {
+          const me = await authApi.me();
+          setUser(me);
+          writeCache("me", me);
+        }
+      } catch (err) {
+        if (err?.status === 0) {
+          // Sin conexión: se entra con el último usuario conocido (modo sin conexión).
+          const cached = await readCache("me");
+          if (cached) setUser(cached.data);
+        } else {
+          await tokenStorage.clear();
+        }
       } finally {
         setRestoring(false);
       }
@@ -34,6 +49,7 @@ export function AuthProvider({ children }) {
 
   const startSession = useCallback(async ({ token, user: sessionUser }) => {
     await tokenStorage.set(token);
+    writeCache("me", sessionUser);
     setSessionExpired(false);
     setUser(sessionUser);
   }, []);
@@ -49,12 +65,16 @@ export function AuthProvider({ children }) {
       /* sin conexión: igual se cierra localmente */
     }
     await tokenStorage.clear();
+    // Los datos guardados para modo sin conexión y la cola pertenecen a esta cuenta.
+    await Promise.all([clearCache(), clearPending()]);
     setUser(null);
   }, []);
 
   const refreshUser = useCallback(async () => {
     try {
-      setUser(await authApi.me());
+      const me = await authApi.me();
+      setUser(me);
+      writeCache("me", me);
     } catch {
       /* el cliente ya maneja el 401 */
     }
@@ -62,7 +82,7 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({ user, restoring, sessionExpired, login, signup, logout, refreshUser, setUser }),
-    [user, restoring, sessionExpired, login, signup, logout, refreshUser]
+    [user, restoring, sessionExpired, login, signup, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
