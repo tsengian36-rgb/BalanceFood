@@ -16,7 +16,7 @@ de la recarga. Los locales pequeños cerca de los campus tampoco tienen dónde p
 
 | Para | Qué ofrece BalanceFood |
 |---|---|
-| Estudiante | Catálogo público de locales y cartas con precios, por campus o **por cercanía (GPS)** · registro de gastos con un toque desde la carta · panel con saldo, **presupuesto diario** según días hábiles restantes, **proyección a fin de mes y alerta de déficit** · recomendador "¿Qué como hoy?" |
+| Estudiante | Catálogo público de locales y cartas con precios, por campus o **por cercanía (GPS)** · registro de gastos con un toque desde la carta · panel con saldo, **presupuesto diario** según días hábiles restantes, **proyección a fin de mes y alerta de déficit** · recomendador "¿Qué como hoy?" · **funciona sin conexión** y sincroniza después |
 | Comercio | Publica sus locales y mantiene la carta (precios, disponibilidad) desde la web o el teléfono |
 | Administrador | Gestiona campus, cualquier local y los roles de los usuarios |
 
@@ -26,7 +26,7 @@ de la recarga. Los locales pequeños cerca de los campus tampoco tienen dónde p
 |---|---|---|
 | API REST | [BalanceFood-Backend](https://github.com/tsengian36-rgb/BalanceFood-Backend) | Ruby 3.3 · Rails 7.1 (API) · PostgreSQL · JWT · Pundit · RSpec · Swagger |
 | Aplicación web | [BalanceFood-Frontend](https://github.com/tsengian36-rgb/BalanceFood-Frontend) | React 18 · Vite · React Router · Vitest |
-| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest |
+| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) · **APK 2.1.0** | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest |
 
 ## Arquitectura
 
@@ -110,9 +110,21 @@ npx expo start                          # Expo Go o emulador
 |---|---|---|
 | API | `bundle exec rspec` | 125 ejemplos: modelos, servicios, políticas Pundit, **autorización 200/403/401 por endpoint**, flujo de auth y specs Swagger |
 | Web | `npm test` | 18 tests (Vitest + Testing Library) |
-| Móvil | `cd mobile && npm test` | 17 tests (Jest + React Native Testing Library) |
+| Móvil | `cd mobile && npm test` | 24 tests (Jest + React Native Testing Library) |
 
 Los tres repositorios tienen CI en GitHub Actions que corre estos tests en cada Pull Request.
+
+## App móvil: APK
+
+`BalanceFood-2.1.0.apk` (paquete `cl.utem.balancefood`, Android 7 o superior, teléfonos ARM y emuladores x86_64).
+Instalación y configuración del servidor: [`mobile/README.md`](mobile/README.md#descargar-e-instalar-el-apk).
+Para publicarlo, subirlo como adjunto de un *Release* de GitHub (Releases → Draft a new release).
+
+## Capturas, video y defensa
+
+- Capturas del flujo móvil y del comportamiento por rol (móvil y web): [`docs/CAPTURAS.md`](docs/CAPTURAS.md).
+- Guion del video de 3 a 5 minutos: [`docs/GUION_VIDEO.md`](docs/GUION_VIDEO.md).
+- Guía para la defensa (dónde está cada cosa, preguntas probables): [`docs/GUIA_DEFENSA.md`](docs/GUIA_DEFENSA.md).
 
 ## Documentación de la API
 

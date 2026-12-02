@@ -26,6 +26,9 @@ Formato del profesor: **25 minutos** (15 de presentación + 10 de preguntas indi
 | 401 → login en la app | `mobile/src/api/client.js` + `AuthContext` (`setUnauthorizedHandler`) |
 | Pestañas según rol | `mobile/src/navigation/RootNavigator.js` (`TABS_BY_ROLE`) |
 | Errores al usuario | `mobile/src/lib/errors.js`, `components/ui.js` (`ErrorView`) |
+| Dirección de la API sin recompilar | `mobile/src/config.js`, `screens/ServerSettingsScreen.js` |
+| Sin conexión (caché y cola) | `mobile/src/hooks/useApi.js`, `src/offline/` (`pendingExpenses.js`, `OfflineContext.js`) |
+| Recomendador en el teléfono | `mobile/src/screens/RecommendationsScreen.js` → `GET /recommendations` |
 
 ## Preguntas probables y respuestas cortas
 
@@ -38,7 +41,10 @@ Formato del profesor: **25 minutos** (15 de presentación + 10 de preguntas indi
 - **¿Cómo se refresca el listado al volver?** `useApi` usa `useFocusEffect`: recarga cada vez que la pantalla toma el foco.
 - **¿Por qué la distancia se calcula en el backend?** La lógica de negocio vive en la API (regla de la tarea); además así web y móvil usan el mismo cálculo.
 - **¿Por qué Expo y no React Native CLI?** Permite probar con Expo Go sin compilar código nativo, maneja permisos con config plugins y genera APK con EAS.
-- **¿Cómo se configura la URL de la API?** `EXPO_PUBLIC_API_URL` en `.env` (no versionado); Expo la inyecta al compilar.
+- **¿Cómo se configura la URL de la API?** `EXPO_PUBLIC_API_URL` en `.env` (no versionado); Expo la inyecta al compilar. En el APK además se puede cambiar en la pantalla *Servidor* (se guarda en AsyncStorage y se prueba con `GET /campuses`).
+- **¿Qué pasa sin internet?** Se muestran los últimos datos guardados con su fecha; un gasto nuevo queda en una cola y `NetInfo` dispara la sincronización al volver la red. La API valida todo igual: si rechaza uno, queda marcado con el motivo.
+- **¿Por qué el token va en SecureStore y la caché en AsyncStorage?** El token es un secreto (Keychain/Keystore); la caché son datos que la API ya mostró y se borran al cerrar sesión.
+- **¿Cómo se generó el APK?** `expo prebuild` + `./gradlew assembleRelease` con Android SDK 37 y NDK 27; incluye ABIs arm64, armv7 y x86_64.
 
 ## Ejercicios para practicar modificaciones en vivo
 
