@@ -9,7 +9,7 @@ export function useIsOffline() {
       NetInfo.addEventListener((state) => {
         setOffline(state.isConnected === false || state.isInternetReachable === false);
       }),
-    []
+    [],
   );
   return offline;
 }

@@ -2,7 +2,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "rea
 import { catalogApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { ListScreen } from "../components/Screen";
-import { EmptyState, ErrorView, Loading, Money, Tag } from "../components/ui";
+import { EmptyState, ErrorView, Loading, Money, StaleBanner, Tag } from "../components/ui";
 import { useApi } from "../hooks/useApi";
 import { colors, radius, spacing } from "../theme";
 
@@ -10,7 +10,9 @@ import { colors, radius, spacing } from "../theme";
 // Crear o eliminar locales se hace en la web; en el teléfono el flujo útil es mantener la carta al día.
 export default function MyRestaurantsScreen({ navigation }) {
   const { user } = useAuth();
-  const { data, error, loading, refreshing, refresh, reload } = useApi(() => catalogApi.myRestaurants(), []);
+  const { data, error, stale, loading, refreshing, refresh, reload } = useApi(() => catalogApi.myRestaurants(), [], {
+    cacheKey: "my-restaurants",
+  });
 
   if (loading) return <Loading label="Cargando tus locales…" />;
   if (error && !data) return <ErrorView error={error} onRetry={reload} />;
@@ -23,9 +25,14 @@ export default function MyRestaurantsScreen({ navigation }) {
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
-          <Text style={styles.intro}>
-            {user.role === "admin" ? "Como administrador puedes editar la carta de cualquier local." : "Toca un local para actualizar su carta y sus precios."}
-          </Text>
+          <>
+            <StaleBanner savedAt={stale} />
+            <Text style={styles.intro}>
+              {user.role === "admin"
+                ? "Como administrador puedes editar la carta de cualquier local."
+                : "Toca un local para actualizar su carta y sus precios."}
+            </Text>
+          </>
         }
         ListEmptyComponent={<EmptyState title="Aún no tienes locales" text="Crea tu primer local desde la web de BalanceFood." />}
         renderItem={({ item }) => (
@@ -60,7 +67,15 @@ export default function MyRestaurantsScreen({ navigation }) {
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   intro: { color: colors.muted, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: spacing.lg, marginBottom: spacing.md, gap: 6 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    gap: 6,
+  },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   name: { fontSize: 18, fontWeight: "700", color: colors.ink },
   meta: { color: colors.muted },

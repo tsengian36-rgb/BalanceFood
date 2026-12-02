@@ -11,10 +11,15 @@ import { colors, radius, spacing } from "../theme";
 // Si el local no es del usuario, la API responde 403 y se muestra "Acceso denegado".
 export default function MenuManagerScreen({ route, navigation }) {
   const { restaurantId, flash } = route.params;
-  const { data: restaurant, setData, error, loading, refreshing, refresh, reload } = useApi(
-    () => catalogApi.restaurant(restaurantId),
-    [restaurantId]
-  );
+  const {
+    data: restaurant,
+    setData,
+    error,
+    loading,
+    refreshing,
+    refresh,
+    reload,
+  } = useApi(() => catalogApi.restaurant(restaurantId), [restaurantId]);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
@@ -74,10 +79,16 @@ export default function MenuManagerScreen({ route, navigation }) {
             <Text style={styles.meta}>
               {restaurant.campus.name} · {restaurant.menu_items.length} platos
             </Text>
-            <Button title="+ Agregar plato" onPress={() => navigation.navigate("MenuItemForm", { restaurantId })} />
+            <Button
+              title="Agregar plato"
+              icon="add-circle"
+              onPress={() => navigation.navigate("MenuItemForm", { restaurantId })}
+            />
           </View>
         }
-        ListEmptyComponent={<EmptyState title="La carta está vacía" text="Agrega el primer plato para que los estudiantes lo vean." />}
+        ListEmptyComponent={
+          <EmptyState title="La carta está vacía" text="Agrega el primer plato para que los estudiantes lo vean." />
+        }
         renderItem={({ item }) => (
           <View style={styles.item}>
             <View style={styles.info}>
@@ -96,8 +107,22 @@ export default function MenuManagerScreen({ route, navigation }) {
                 />
               </View>
               <View style={styles.buttons}>
-                <Button title="Editar" variant="ghost" small onPress={() => navigation.navigate("MenuItemForm", { restaurantId, item })} />
-                <Button title="Eliminar" variant="danger" small onPress={() => confirmDelete(item)} />
+                <Button
+                  title="Editar"
+                  icon="create-outline"
+                  variant="ghost"
+                  small
+                  accessibilityLabel={`Editar ${item.name}`}
+                  onPress={() => navigation.navigate("MenuItemForm", { restaurantId, item })}
+                />
+                <Button
+                  title="Eliminar"
+                  icon="trash-outline"
+                  variant="danger"
+                  small
+                  accessibilityLabel={`Eliminar ${item.name}`}
+                  onPress={() => confirmDelete(item)}
+                />
               </View>
             </View>
           </View>

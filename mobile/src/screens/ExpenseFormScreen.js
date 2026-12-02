@@ -7,6 +7,7 @@ import { Banner, Button, ErrorView, Loading, TextField } from "../components/ui"
 import { fieldErrorsFrom, messageFor } from "../lib/errors";
 import { daysAgoISO, isoDate } from "../lib/format";
 import { validateExpense } from "../lib/validation";
+import { useOffline } from "../offline/OfflineContext";
 import { colors, spacing } from "../theme";
 
 const QUICK_DATES = [
@@ -19,6 +20,7 @@ const QUICK_DATES = [
 export default function ExpenseFormScreen({ route, navigation }) {
   const id = route.params?.id;
   const { refreshUser } = useAuth();
+  const offline = useOffline();
   const [form, setForm] = useState({ description: "", amount: "", spent_on: isoDate(new Date()) });
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState(null);
@@ -64,6 +66,16 @@ export default function ExpenseFormScreen({ route, navigation }) {
       // popTo vuelve al listado existente (no apila uno nuevo) y le pasa el mensaje de confirmación.
       navigation.popTo("Expenses", { flash: id ? "Gasto actualizado." : "Gasto registrado." }, { merge: true });
     } catch (err) {
+      if (!id && err?.status === 0 && err.code !== "config") {
+        // Sin conexión: el gasto nuevo queda en la cola y se envía solo al recuperar internet.
+        await offline.enqueue(payload, { label: payload.description, amount: payload.amount });
+        navigation.popTo(
+          "Expenses",
+          { flash: "Sin conexión: el gasto se guardó y se enviará al recuperar internet." },
+          { merge: true },
+        );
+        return;
+      }
       setErrors(fieldErrorsFrom(err));
       setFormError(messageFor(err));
       setSaving(false);
@@ -119,14 +131,21 @@ export default function ExpenseFormScreen({ route, navigation }) {
           );
         })}
       </View>
-      <Button title={id ? "Guardar cambios" : "Registrar gasto"} onPress={submit} loading={saving} />
+      <Button title={id ? "Guardar cambios" : "Registrar gasto"} icon="checkmark-circle" onPress={submit} loading={saving} />
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
   quick: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+  },
   chipActive: { backgroundColor: colors.navy800, borderColor: colors.navy800 },
   chipText: { fontWeight: "600", color: colors.ink },
   chipTextActive: { color: "#fff" },

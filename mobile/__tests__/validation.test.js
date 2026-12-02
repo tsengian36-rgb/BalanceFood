@@ -25,7 +25,7 @@ describe("validaciones de formularios", () => {
       spent_on: "Usa el formato AAAA-MM-DD",
     });
     expect(validateExpense({ description: "x", amount: "100", spent_on: "2026-12-01" }, today).spent_on).toBe(
-      "No puede ser una fecha futura"
+      "No puede ser una fecha futura",
     );
   });
 

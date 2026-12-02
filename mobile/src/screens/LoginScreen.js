@@ -1,5 +1,8 @@
-import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
+import { getApiUrl } from "../config";
 import { useAuth } from "../auth/AuthContext";
 import { FormScreen } from "../components/Screen";
 import { Banner, Button, TextField } from "../components/ui";
@@ -15,6 +18,10 @@ export default function LoginScreen({ navigation }) {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef(null);
+  const [server, setServer] = useState(getApiUrl());
+
+  // Al volver de la pantalla "Servidor" se muestra la dirección actualizada.
+  useFocusEffect(useCallback(() => setServer(getApiUrl()), []));
 
   const submit = async () => {
     setFormError("");
@@ -35,9 +42,7 @@ export default function LoginScreen({ navigation }) {
   return (
     <FormScreen>
       <View style={styles.hero}>
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>B</Text>
-        </View>
+        <Image source={require("../../assets/icon.png")} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.title}>BalanceFood</Text>
         <Text style={styles.subtitle}>Que tu beca JUNAEB llegue a fin de mes.</Text>
       </View>
@@ -72,21 +77,35 @@ export default function LoginScreen({ navigation }) {
         onSubmitEditing={submit}
         testID="login-password"
       />
-      <Button title="Ingresar" onPress={submit} loading={busy} />
+      <Button title="Ingresar" icon="log-in-outline" onPress={submit} loading={busy} />
       <View style={styles.footer}>
         <Text style={styles.muted}>¿Primera vez?</Text>
         <Button title="Crear cuenta" variant="ghost" onPress={() => navigation.navigate("Register")} />
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Configurar servidor"
+        onPress={() => navigation.navigate("ServerSettings")}
+        style={styles.server}
+      >
+        <Ionicons name="server-outline" size={16} color={server ? colors.muted : colors.danger} />
+        <Text style={[styles.serverText, !server && { color: colors.danger }]} numberOfLines={1}>
+          {server ? `Servidor: ${server.replace(/^https?:\/\//, "")}` : "Configura el servidor para empezar"}
+        </Text>
+        <Text style={styles.serverLink}>Cambiar</Text>
+      </Pressable>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
   hero: { alignItems: "center", marginVertical: spacing.xl, gap: spacing.sm },
-  logo: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.amber, alignItems: "center", justifyContent: "center" },
-  logoText: { fontSize: 34, fontWeight: "800", color: colors.navy900 },
+  logo: { width: 88, height: 88, borderRadius: 24 },
   title: { fontSize: 28, fontWeight: "800", color: colors.navy800 },
   subtitle: { color: colors.muted, fontSize: 16, textAlign: "center" },
   footer: { marginTop: spacing.xl, gap: spacing.sm, alignItems: "stretch" },
   muted: { color: colors.muted, textAlign: "center" },
+  server: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.xl, alignSelf: "center", padding: spacing.sm },
+  serverText: { color: colors.muted, fontSize: 13, flexShrink: 1 },
+  serverLink: { color: colors.primary, fontWeight: "700", fontSize: 13 },
 });

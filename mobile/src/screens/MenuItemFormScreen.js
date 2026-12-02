@@ -38,7 +38,11 @@ export default function MenuItemFormScreen({ route, navigation }) {
     try {
       if (item) await catalogApi.updateMenuItem(item.id, payload);
       else await catalogApi.createMenuItem(payload);
-      navigation.popTo("MenuManager", { restaurantId, flash: item ? "Plato actualizado." : "Plato agregado a la carta." }, { merge: true });
+      navigation.popTo(
+        "MenuManager",
+        { restaurantId, flash: item ? "Plato actualizado." : "Plato agregado a la carta." },
+        { merge: true },
+      );
     } catch (err) {
       setErrors(fieldErrorsFrom(err));
       setFormError(messageFor(err));
@@ -58,8 +62,20 @@ export default function MenuItemFormScreen({ route, navigation }) {
         keyboardType="number-pad"
         placeholder="3500"
       />
-      <TextField label="Categoría" value={form.category} onChangeText={set("category")} error={errors.category} hint="Almuerzo, desayuno, snack…" />
-      <TextField label="Descripción" value={form.description} onChangeText={set("description")} error={errors.description} multiline />
+      <TextField
+        label="Categoría"
+        value={form.category}
+        onChangeText={set("category")}
+        error={errors.category}
+        hint="Almuerzo, desayuno, snack…"
+      />
+      <TextField
+        label="Descripción"
+        value={form.description}
+        onChangeText={set("description")}
+        error={errors.description}
+        multiline
+      />
       <View style={styles.switchRow}>
         <Text style={styles.label}>Disponible hoy</Text>
         <Switch
@@ -69,7 +85,7 @@ export default function MenuItemFormScreen({ route, navigation }) {
           trackColor={{ true: colors.success, false: colors.line }}
         />
       </View>
-      <Button title={item ? "Guardar cambios" : "Agregar plato"} onPress={submit} loading={saving} />
+      <Button title={item ? "Guardar cambios" : "Agregar plato"} icon="checkmark-circle" onPress={submit} loading={saving} />
     </FormScreen>
   );
 }

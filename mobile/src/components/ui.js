@@ -1,10 +1,23 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { isRetryable, messageFor } from "../lib/errors";
 import { clp, STATUS_LABELS } from "../lib/format";
 import { colors, radius, spacing } from "../theme";
 
-export function Button({ title, onPress, variant = "primary", loading = false, disabled = false, small = false, accessibilityLabel }) {
+const BUTTON_TEXT_COLOR = { primary: "#fff", accent: colors.navy900, danger: colors.danger, ghost: colors.ink };
+
+export function Button({
+  title,
+  onPress,
+  variant = "primary",
+  loading = false,
+  disabled = false,
+  small = false,
+  icon,
+  accessibilityLabel,
+}) {
   const isDisabled = disabled || loading;
+  const textColor = BUTTON_TEXT_COLOR[variant] || "#fff";
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,9 +34,12 @@ export function Button({ title, onPress, variant = "primary", loading = false, d
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "ghost" ? colors.primary : "#fff"} />
+        <ActivityIndicator color={variant === "ghost" ? colors.primary : textColor} />
       ) : (
-        <Text style={[styles.buttonText, small && styles.buttonTextSmall, styles[`buttonText_${variant}`]]}>{title}</Text>
+        <View style={styles.buttonContent}>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={textColor} /> : null}
+          <Text style={[styles.buttonText, small && styles.buttonTextSmall, styles[`buttonText_${variant}`]]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -61,13 +77,26 @@ export function Loading({ label = "Cargando…" }) {
 }
 
 // Error de carga: mensaje claro + "Reintentar" (sin conexión) o "Volver" (403/404).
-export function ErrorView({ error, onRetry, onBack }) {
+export function ErrorView({ error, onRetry, onBack, action }) {
   return (
     <View style={styles.center} accessibilityRole="alert">
-      <Text style={styles.errorIcon}>{error?.status === 0 ? "📡" : error?.status === 403 ? "⛔" : "⚠️"}</Text>
+      <Ionicons
+        name={
+          error?.code === "config"
+            ? "server-outline"
+            : error?.status === 0
+              ? "cloud-offline"
+              : error?.status === 403
+                ? "lock-closed"
+                : "alert-circle"
+        }
+        size={48}
+        color={error?.status === 403 ? colors.danger : colors.navy700}
+      />
       <Text style={styles.errorText}>{messageFor(error)}</Text>
       {onRetry && isRetryable(error) && <Button title="Reintentar" onPress={onRetry} />}
       {onBack && !isRetryable(error) && <Button title="Volver" variant="ghost" onPress={onBack} />}
+      {action}
     </View>
   );
 }
@@ -82,20 +111,31 @@ export function EmptyState({ title, text }) {
 }
 
 const BANNER = {
-  success: [colors.successBg, colors.success],
-  warning: [colors.warningBg, colors.warning],
-  danger: [colors.dangerBg, colors.danger],
-  ok: [colors.successBg, colors.success],
+  success: [colors.successBg, colors.success, "checkmark-circle"],
+  ok: [colors.successBg, colors.success, "checkmark-circle"],
+  warning: [colors.warningBg, colors.warning, "alert-circle"],
+  danger: [colors.dangerBg, colors.danger, "alert-circle"],
+  info: [colors.navy100, colors.navy700, "cloud-offline"],
 };
 
-export function Banner({ type = "success", text }) {
+export function Banner({ type = "success", text, icon }) {
   if (!text) return null;
-  const [bg, fg] = BANNER[type] || BANNER.success;
+  const [bg, fg, defaultIcon] = BANNER[type] || BANNER.success;
   return (
     <View style={[styles.banner, { backgroundColor: bg }]} accessibilityRole="alert">
-      <Text style={{ color: fg, fontWeight: "600" }}>{text}</Text>
+      <Ionicons name={icon || defaultIcon} size={18} color={fg} />
+      <Text style={{ color: fg, fontWeight: "600", flex: 1 }}>{text}</Text>
     </View>
   );
+}
+
+// Aviso de que se están mostrando datos guardados porque no hay conexión.
+export function StaleBanner({ savedAt }) {
+  if (!savedAt) return null;
+  const d = new Date(savedAt);
+  const pad = (n) => String(n).padStart(2, "0");
+  const when = `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return <Banner type="info" text={`Sin conexión: mostrando datos guardados el ${when}.`} />;
 }
 
 export function Card({ children, style }) {
@@ -106,7 +146,11 @@ export function Money({ value, style }) {
   return <Text style={[styles.money, style]}>{clp(value)}</Text>;
 }
 
-const PILL = { critico: [colors.dangerBg, colors.danger], medio: [colors.warningBg, colors.warning], holgado: [colors.successBg, colors.success] };
+const PILL = {
+  critico: [colors.dangerBg, colors.danger],
+  medio: [colors.warningBg, colors.warning],
+  holgado: [colors.successBg, colors.success],
+};
 
 export function StatusPill({ status }) {
   const [bg, fg] = PILL[status] || PILL.medio;
@@ -140,6 +184,7 @@ const styles = StyleSheet.create({
   button_ghost: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   buttonPressed: { opacity: 0.85 },
   buttonDisabled: { opacity: 0.55 },
+  buttonContent: { flexDirection: "row", alignItems: "center", gap: 8 },
   buttonText: { color: "#fff", fontWeight: "700", fontSize: 16 },
   buttonTextSmall: { fontSize: 14 },
   buttonText_accent: { color: colors.navy900 },
@@ -162,11 +207,17 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, marginTop: spacing.xs, fontSize: 13 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   muted: { color: colors.muted, textAlign: "center" },
-  errorIcon: { fontSize: 40 },
   errorText: { color: colors.ink, fontSize: 16, textAlign: "center" },
   empty: { alignItems: "center", padding: spacing.xl, gap: spacing.xs },
   emptyTitle: { fontWeight: "700", fontSize: 16, color: colors.ink },
-  banner: { borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

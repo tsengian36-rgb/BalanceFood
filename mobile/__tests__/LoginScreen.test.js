@@ -5,6 +5,10 @@ const mockLogin = jest.fn();
 jest.mock("../src/auth/AuthContext", () => ({
   useAuth: () => ({ login: mockLogin, sessionExpired: false }),
 }));
+// La pantalla relee la URL del servidor al recibir el foco; aquí basta con ejecutarlo una vez.
+jest.mock("@react-navigation/native", () => ({
+  useFocusEffect: (effect) => require("react").useEffect(effect, []),
+}));
 jest.mock("react-native-safe-area-context", () => {
   const { View } = require("react-native");
   return { SafeAreaView: View };

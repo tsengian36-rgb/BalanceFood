@@ -95,7 +95,7 @@ export default function RegisterScreen() {
           placeholder="47000"
         />
       )}
-      <Button title="Crear cuenta" onPress={submit} loading={busy} />
+      <Button title="Crear cuenta" icon="person-add-outline" onPress={submit} loading={busy} />
     </FormScreen>
   );
 }
@@ -103,7 +103,14 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   label: { fontWeight: "600", color: colors.ink, marginBottom: spacing.sm },
   roles: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg },
-  role: { flex: 1, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: spacing.md, backgroundColor: colors.surface },
+  role: {
+    flex: 1,
+    borderWidth: 2,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+  },
   roleSelected: { borderColor: colors.primary, backgroundColor: colors.navy100 },
   roleTitle: { fontWeight: "700", color: colors.ink },
   roleText: { color: colors.muted, fontSize: 13 },

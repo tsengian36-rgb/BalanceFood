@@ -3,7 +3,8 @@ import { Alert, Linking, Platform, RefreshControl, SectionList, StyleSheet, Text
 import { catalogApi, expensesApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { ListScreen } from "../components/Screen";
-import { Banner, Button, ErrorView, Loading, Money, Tag } from "../components/ui";
+import { Banner, Button, ErrorView, Loading, Money, StaleBanner, Tag } from "../components/ui";
+import { useOffline } from "../offline/OfflineContext";
 import { useApi } from "../hooks/useApi";
 import { messageFor } from "../lib/errors";
 import { clp, isoDate } from "../lib/format";
@@ -12,7 +13,18 @@ import { colors, radius, spacing } from "../theme";
 export default function RestaurantDetailScreen({ route, navigation }) {
   const { id } = route.params;
   const { user, refreshUser } = useAuth();
-  const { data: restaurant, error, loading, refreshing, refresh, reload } = useApi(() => catalogApi.restaurant(id), [id]);
+  const {
+    data: restaurant,
+    error,
+    stale,
+    loading,
+    refreshing,
+    refresh,
+    reload,
+  } = useApi(() => catalogApi.restaurant(id), [id], {
+    cacheKey: `restaurant:${id}`,
+  });
+  const offline = useOffline();
   const [savingId, setSavingId] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -37,12 +49,19 @@ export default function RestaurantDetailScreen({ route, navigation }) {
   const registerConsumption = async (item) => {
     setSavingId(item.id);
     setNotice(null);
+    const payload = { menu_item_id: item.id, spent_on: isoDate(new Date()) };
     try {
-      await expensesApi.create({ menu_item_id: item.id, spent_on: isoDate(new Date()) });
+      await expensesApi.create(payload);
       await refreshUser();
       setNotice({ type: "success", text: `Listo: ${item.name} quedó registrado en tus gastos.` });
     } catch (err) {
-      setNotice({ type: "danger", text: messageFor(err) });
+      if (err?.status === 0 && err.code !== "config") {
+        // Sin conexión: se guarda en la cola y se envía a la API cuando vuelva internet.
+        await offline.enqueue(payload, { label: `${item.name} — ${restaurant.name}`, amount: item.price });
+        setNotice({ type: "info", text: `Sin conexión: ${item.name} se registrará automáticamente al recuperar internet.` });
+      } else {
+        setNotice({ type: "danger", text: messageFor(err) });
+      }
     } finally {
       setSavingId(null);
     }
@@ -66,18 +85,24 @@ export default function RestaurantDetailScreen({ route, navigation }) {
   const header = (
     <View style={styles.header}>
       <Text style={styles.title}>{restaurant.name}</Text>
-      <Text style={styles.meta}>{[restaurant.category, restaurant.campus.name, restaurant.address].filter(Boolean).join(" · ")}</Text>
+      <Text style={styles.meta}>
+        {[restaurant.category, restaurant.campus.name, restaurant.address].filter(Boolean).join(" · ")}
+      </Text>
       {restaurant.description ? <Text style={styles.description}>{restaurant.description}</Text> : null}
       <View style={styles.headerActions}>
-        {restaurant.latitude != null && <Button title="Cómo llegar" variant="ghost" small onPress={openMaps} />}
+        {restaurant.latitude != null && (
+          <Button title="Cómo llegar" icon="map-outline" variant="ghost" small onPress={openMaps} />
+        )}
         {restaurant.permissions.manage_menu && (
           <Button
             title="Administrar carta"
+            icon="create-outline"
             small
             onPress={() => navigation.navigate("MenuManager", { restaurantId: restaurant.id, name: restaurant.name })}
           />
         )}
       </View>
+      <StaleBanner savedAt={stale} />
       {isStudent && (
         <View style={styles.callout}>
           <Text>
@@ -88,8 +113,14 @@ export default function RestaurantDetailScreen({ route, navigation }) {
       {notice && (
         <View>
           <Banner type={notice.type} text={notice.text} />
-          {notice.type === "success" && (
-            <Button title="Ver mis gastos" variant="ghost" small onPress={() => navigation.navigate("ExpensesTab", { screen: "Expenses" })} />
+          {notice.type !== "danger" && (
+            <Button
+              title="Ver mis gastos"
+              icon="receipt-outline"
+              variant="ghost"
+              small
+              onPress={() => navigation.navigate("ExpensesTab", { screen: "Expenses" })}
+            />
           )}
         </View>
       )}
@@ -146,7 +177,13 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted },
   description: { color: colors.ink, fontSize: 15 },
   headerActions: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
-  callout: { backgroundColor: colors.amberSoft, borderLeftWidth: 4, borderLeftColor: colors.amber, padding: spacing.md, borderRadius: radius.sm },
+  callout: {
+    backgroundColor: colors.amberSoft,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.amber,
+    padding: spacing.md,
+    borderRadius: radius.sm,
+  },
   bold: { fontWeight: "800" },
   section: { fontSize: 17, fontWeight: "700", color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
   item: {
