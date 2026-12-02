@@ -9,8 +9,8 @@ la distancia a cada local y los permisos los calcula la API.
 
 | Rol | Pestañas | Pantallas |
 |---|---|---|
-| Sin sesión | — | **Login**, **Registro** (elige estudiante o comercio) |
-| Estudiante | Inicio · Locales · Gastos · Cuenta | **Inicio** (saldo, presupuesto de hoy, proyección y alerta) · **Locales** (filtro por campus y *Cerca de mí* con GPS) · **Detalle del local** (carta, "Lo comí", *Cómo llegar*) · **Mis gastos** (listado del mes) · **Formulario de gasto** (crear/editar) · **Cuenta** (monto de la beca, cerrar sesión) |
+| Sin sesión | — | **Login**, **Registro** (elige estudiante o comercio), **Servidor** (dirección de la API) |
+| Estudiante | Inicio · Locales · Gastos · Cuenta | **Inicio** (saldo, presupuesto de hoy, proyección, alerta, accesos rápidos y gráfico de 7 días) · **¿Qué como hoy?** (recomendador por campus) · **Locales** (filtro por campus y *Cerca de mí* con GPS) · **Detalle del local** (carta, "Lo comí", *Cómo llegar*) · **Mis gastos** (listado del mes y pendientes sin conexión) · **Formulario de gasto** (crear/editar) · **Cuenta** (monto de la beca, servidor, cerrar sesión) |
 | Comercio | Mis locales · Catálogo · Cuenta | **Mis locales** · **Carta** (disponible/agotado, editar, eliminar) · **Formulario de plato** (crear/editar) · Catálogo · Cuenta |
 | Administrador | Gestionar · Catálogo · Cuenta | Igual que comercio, pero sobre **todos** los locales. Campus y roles se administran en la web. |
 
@@ -30,6 +30,18 @@ desde el mostrador. Tareas de escritorio como crear campus, administrar roles o 
 `GET /api/v1/restaurants?lat=…&lng=…`. La API ordena los locales por distancia (fórmula de Haversine en PostgreSQL)
 y devuelve `distance_km`, que la app muestra en cada tarjeta. Si el permiso se niega o el GPS falla, se muestra un aviso
 y la lista sigue funcionando sin ordenar. *Cómo llegar* abre la app de mapas nativa con las coordenadas del local.
+
+## Descargar e instalar el APK
+
+El APK de Android (`BalanceFood-2.1.0.apk`, paquete `cl.utem.balancefood`) funciona en teléfonos ARM y en emuladores x86_64.
+
+1. Copiar el APK al teléfono e instalarlo (Android pide permitir "instalar apps de origen desconocido").
+2. Abrir BalanceFood. En el login, tocar **Servidor: … Cambiar**.
+3. Escribir la dirección de la API, por ejemplo la desplegada (`https://<tu-api>`) o la del computador en la misma Wi‑Fi
+   (`192.168.1.20:3000`, con la API levantada con `bin/rails s -b 0.0.0.0`). La app completa `http://` y `/api/v1`.
+4. **Probar conexión** → **Guardar y volver**, e ingresar con un usuario de prueba.
+
+Para un emulador de Android Studio la dirección de tu computador es `10.0.2.2:3000`.
 
 ## Requisitos
 
@@ -54,15 +66,29 @@ npx expo start              # escanea el QR con Expo Go, o presiona "a" (Android
 | `EXPO_PUBLIC_API_URL` | `http://192.168.1.20:3000/api/v1` | URL base de la API. En un teléfono físico usa la **IP de tu computador** en la red local, no `localhost`. En producción, la URL desplegada (HTTPS). |
 
 La URL no está escrita en el código: `src/config.js` la lee de `process.env.EXPO_PUBLIC_API_URL`, que Expo inyecta
-desde el archivo `.env` (no versionado). Si falta, la app muestra un mensaje explicándolo.
+desde el archivo `.env` (no versionado). Además, la pantalla **Servidor** permite cambiarla sin recompilar (se guarda en el
+teléfono y prueba la conexión con `GET /campuses` antes de guardarla). Si no hay ninguna, el login lo indica en rojo.
 
 Para que el teléfono llegue a una API local, levántala escuchando en la red: `bin/rails s -b 0.0.0.0`.
 
-### Build instalable (APK)
+### Generar el APK
+
+Con EAS (en la nube, requiere cuenta Expo gratuita):
 
 ```bash
-npx eas-cli@latest build -p android --profile preview   # requiere cuenta Expo (gratuita)
+npx eas-cli@latest build -p android --profile preview
 ```
+
+O localmente, con Android SDK 37, NDK 27.1 y JDK 17 o superior:
+
+```bash
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease     # → app/build/outputs/apk/release/app-release.apk
+```
+
+El APK 2.1.0 se compiló así (firma de depuración de la plantilla de Expo, suficiente para instalarlo y evaluarlo;
+para publicar en Google Play hay que firmarlo con una llave propia). En `app.json` se bloquean los permisos que la app no usa
+y se habilita HTTP sin TLS solo para poder probar contra la API en la red local.
 
 ## Autenticación móvil
 
@@ -90,6 +116,15 @@ pestañas y botones según `user.role` y el objeto `permissions` que la API entr
 | Crear/editar/eliminar campus | Sí (web) | No (403) | No (403) |
 | Cambiar roles de usuarios | Sí (web) | No (403) | No (403) |
 
+## Sin conexión (offline first)
+
+- **Lecturas:** `useApi` guarda la última respuesta de cada pantalla (`src/offline/cache.js`, AsyncStorage). Sin red se muestra
+  esa copia con el aviso *"Sin conexión: mostrando datos guardados el dd/mm hh:mm"*.
+- **Gastos nuevos:** si no hay red, `POST /expenses` no se pierde: queda en una cola (`src/offline/pendingExpenses.js`) que se
+  muestra en *Mis gastos* como "Pendientes de sincronizar". Al volver internet (`NetInfo`) se envía sola y el listado y el saldo
+  se recargan. Si la API rechaza un gasto (422), queda en la cola con el motivo y se puede descartar.
+- La API sigue siendo la que valida y calcula todo; al cerrar sesión se borran la caché y la cola del teléfono.
+
 ## Manejo de errores
 
 | Situación | Comportamiento en la app |
@@ -112,7 +147,7 @@ cd mobile
 npm test
 ```
 
-17 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
+24 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
 
 | Archivo | Qué verifica |
 |---|---|
@@ -121,6 +156,8 @@ npm test
 | `validation.test.js` | Validaciones de login, registro, gasto y plato |
 | `ErrorView.test.js` | *Reintentar* sin conexión; *Volver* (sin reintentar) ante 403 |
 | `format.test.js` | Pesos chilenos, fechas y distancias |
+| `serverConfig.test.js` | Dirección del servidor: normalización, valor por defecto y persistencia |
+| `pendingExpenses.test.js` | Cola sin conexión: guarda, sincroniza en orden, se detiene sin red y marca los rechazados |
 
 ## Estructura
 
@@ -134,7 +171,8 @@ mobile/
 │   ├── api/endpoints.js       # Endpoints de la API Rails
 │   ├── auth/                  # AuthContext y tokenStorage (SecureStore)
 │   ├── navigation/            # RootNavigator: stacks y pestañas por rol
-│   ├── screens/               # 11 pantallas
+│   ├── screens/               # 13 pantallas
+│   ├── offline/               # Caché, cola de gastos y sincronización
 │   ├── components/            # Botones, campos, errores, estados vacíos
 │   ├── hooks/                 # useApi (recarga al enfocar), ubicación, conectividad
 │   └── lib/                   # Formatos, mensajes de error y validaciones
