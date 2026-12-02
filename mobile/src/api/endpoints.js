@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, request } from "./client";
 
 // Endpoints de la misma API Rails que usa la web. La app no tiene backend propio
 // ni duplica reglas de negocio: cálculos y permisos los resuelve la API.
@@ -30,4 +30,10 @@ export const expensesApi = {
 
 export const budgetApi = {
   summary: () => api.get("/summary"),
+  recommendations: (params) => api.get("/recommendations", params),
+};
+
+// Prueba una URL de servidor antes de guardarla (endpoint público, no requiere sesión).
+export const serverApi = {
+  ping: (baseUrl) => request("/campuses", { baseUrl }),
 };

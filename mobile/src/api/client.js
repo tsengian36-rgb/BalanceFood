@@ -1,4 +1,4 @@
-import { API_URL, REQUEST_TIMEOUT_MS } from "../config";
+import { getApiUrl, REQUEST_TIMEOUT_MS } from "../config";
 import { tokenStorage } from "../auth/tokenStorage";
 
 // Error normalizado de la API: status 0 = sin conexión o servidor inalcanzable.
@@ -18,17 +18,17 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
-function buildUrl(path, params) {
+function buildUrl(baseUrl, path, params) {
   const query = Object.entries(params || {})
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join("&");
-  return `${API_URL}${path}${query ? `?${query}` : ""}`;
+  return `${baseUrl}${path}${query ? `?${query}` : ""}`;
 }
 
-export async function request(path, { method = "GET", body, params } = {}) {
-  if (!API_URL) {
-    throw new ApiError("Falta configurar EXPO_PUBLIC_API_URL en el archivo .env", 0, { code: "config" });
+export async function request(path, { method = "GET", body, params, baseUrl = getApiUrl() } = {}) {
+  if (!baseUrl) {
+    throw new ApiError("Configura la dirección del servidor para empezar.", 0, { code: "config" });
   }
 
   const headers = { Accept: "application/json" };
@@ -41,7 +41,7 @@ export async function request(path, { method = "GET", body, params } = {}) {
 
   let response;
   try {
-    response = await fetch(buildUrl(path, params), {
+    response = await fetch(buildUrl(baseUrl, path, params), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
