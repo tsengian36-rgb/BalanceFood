@@ -7,7 +7,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export const DEFAULT_API_URL = normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL || "");
 
 // Tiempo máximo de espera de cada petición antes de considerar que no hay conexión.
-export const REQUEST_TIMEOUT_MS = 15000;
+// Es largo a propósito: en el plan gratuito de Render la API "duerme" y tarda hasta un minuto en despertar.
+export const REQUEST_TIMEOUT_MS = 60000;
 
 const STORAGE_KEY = "balancefood_api_url";
 let currentApiUrl = DEFAULT_API_URL;

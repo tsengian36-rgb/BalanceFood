@@ -49,3 +49,17 @@ describe("<LoginScreen />", () => {
     expect(await screen.findByText("Correo o contraseña incorrectos")).toBeTruthy();
   });
 });
+
+describe("<LoginScreen /> · usuarios de prueba", () => {
+  beforeEach(() => mockLogin.mockReset());
+
+  it("al tocar una cuenta de prueba completa correo y contraseña", async () => {
+    mockLogin.mockResolvedValue(undefined);
+    await render(<LoginScreen navigation={{ navigate: jest.fn() }} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Usar la cuenta de prueba Comercio" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(mockLogin).toHaveBeenCalledWith("comercio@balancefood.cl", "Password123");
+  });
+});
