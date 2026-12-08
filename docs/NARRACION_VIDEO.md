@@ -17,7 +17,7 @@ Lee con calma: cada bloque cabe en su tiempo a ritmo normal. Si un bloque se te 
 ---
 
 **0:00 · Portada**
-> Hola, somos el equipo de BalanceFood. Este es el video de la Tarea 2: nuestra app móvil con roles y autorización.
+> Hola, soy Ian Tseng Pereira. Este es el video de la Tarea 2: mi app móvil BalanceFood con roles y autorización.
 
 **0:07 · Inicio de sesión**
 > La app móvil usa la misma API Rails que la web. Si intento ingresar sin datos, cada campo muestra su error, sin
@@ -40,7 +40,7 @@ Lee con calma: cada bloque cabe en su tiempo a ritmo normal. Si un bloque se te 
 > la confirmación y el total actualizado. También puedo editarlo: lo cambio a 3.500 y el total se recalcula.
 
 **1:44 · Sin conexión**
-> Ahora simulamos que el teléfono pierde internet. Registro un café y queda en cola como pendiente, mientras la app
+> Ahora simulo que el teléfono pierde internet. Registro un café y queda en cola como pendiente, mientras la app
 > muestra los últimos datos guardados. Cuando vuelve la conexión, la cola se envía a la API y el gasto aparece en el
 > listado.
 
