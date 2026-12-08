@@ -7,19 +7,26 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export const DEFAULT_API_URL = normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL || "");
 
 // Tiempo máximo de espera de cada petición antes de considerar que no hay conexión.
-// Es largo a propósito: en el plan gratuito de Render la API "duerme" y tarda hasta un minuto en despertar.
-export const REQUEST_TIMEOUT_MS = 60000;
+export const REQUEST_TIMEOUT_MS = 20000;
 
 const STORAGE_KEY = "balancefood_api_url";
 let currentApiUrl = DEFAULT_API_URL;
 
-// "192.168.1.20:3000" -> "http://192.168.1.20:3000/api/v1"
+// Red local (IP, localhost o con puerto) -> http; dominio público -> https.
+//   "192.168.1.20:3000"           -> "http://192.168.1.20:3000/api/v1"
+//   "apisecondfood.frubilarz.cl"  -> "https://apisecondfood.frubilarz.cl/api/v1"
+function defaultScheme(hostAndPath) {
+  const host = hostAndPath.split("/")[0];
+  const isLocal = /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?$/i.test(host) || /:\d+$/.test(host);
+  return isLocal ? "http" : "https";
+}
+
 export function normalizeApiUrl(value) {
   let url = String(value || "")
     .trim()
     .replace(/\/+$/, "");
   if (!url) return "";
-  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+  if (!/^https?:\/\//i.test(url)) url = `${defaultScheme(url)}://${url}`;
   if (!/\/api\/v1$/.test(url)) url = `${url}/api/v1`;
   return url;
 }

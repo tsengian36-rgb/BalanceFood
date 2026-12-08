@@ -3,6 +3,7 @@ import { enqueueExpense, listPending, syncPending } from "../src/offline/pending
 
 const offlineError = Object.assign(new Error("Sin conexión"), { status: 0 });
 const invalidError = Object.assign(new Error("Revisa los datos ingresados"), { status: 422 });
+const gatewayError = Object.assign(new Error("Bad Gateway"), { status: 502 });
 
 describe("cola de gastos sin conexión", () => {
   beforeEach(() => AsyncStorage.clear());
@@ -49,5 +50,16 @@ describe("cola de gastos sin conexión", () => {
     const [left] = await listPending();
     expect(left.payload.description).toBe("Malo");
     expect(left.error).toBe("Revisa los datos ingresados");
+  });
+
+  it("si el servidor está caído o reiniciándose (502) conserva los gastos para reintentar, sin marcarlos como rechazados", async () => {
+    await enqueueExpense({ description: "Almuerzo", amount: 3500, spent_on: "2026-12-02" });
+    const create = jest.fn().mockRejectedValue(gatewayError);
+
+    const result = await syncPending({ create });
+
+    expect(result).toMatchObject({ synced: 0, rejected: 0, offline: true, pending: 1 });
+    const [left] = await listPending();
+    expect(left.error).toBeFalsy();
   });
 });

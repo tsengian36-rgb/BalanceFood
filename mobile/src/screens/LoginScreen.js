@@ -91,7 +91,7 @@ export default function LoginScreen({ navigation }) {
             <Ionicons name="server-outline" size={22} color={colors.warning} />
             <Text style={styles.setupTitle}>Primero conecta la app con la API</Text>
           </View>
-          <Text style={styles.setupText}>Indica la dirección del servidor de BalanceFood (Render o tu computador).</Text>
+          <Text style={styles.setupText}>Indica la dirección del servidor de BalanceFood (la publicada o la de tu computador).</Text>
           <Button title="Configurar servidor" icon="settings-outline" onPress={goToServer} />
         </Card>
       )}
@@ -102,7 +102,7 @@ export default function LoginScreen({ navigation }) {
         <Banner
           type="info"
           icon="time-outline"
-          text="Despertando el servidor… en el plan gratuito puede tardar hasta un minuto."
+          text="Conectando con el servidor… está tardando más de lo normal."
         />
       )}
 

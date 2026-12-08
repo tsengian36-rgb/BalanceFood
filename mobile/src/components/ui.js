@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { isRetryable, messageFor } from "../lib/errors";
+import { isRetryable, isUnreachable, messageFor } from "../lib/errors";
 import { clp, STATUS_LABELS } from "../lib/format";
 import { colors, radius, spacing } from "../theme";
 
@@ -84,7 +84,7 @@ export function ErrorView({ error, onRetry, onBack, action }) {
         name={
           error?.code === "config"
             ? "server-outline"
-            : error?.status === 0
+            : isUnreachable(error)
               ? "cloud-offline"
               : error?.status === 403
                 ? "lock-closed"

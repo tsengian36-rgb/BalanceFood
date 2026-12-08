@@ -46,7 +46,7 @@ Presentación individual de Ian Tseng Pereira. Formato: **10 minutos de exposici
 
 ## 10. Calidad construida desde el código · 0:50
 
-> Para asegurar la calidad hay 169 pruebas automáticas: 125 en la API con RSpec, 26 en el móvil con Jest y 18 en la web con Vitest. Corren en GitHub Actions en cada Pull Request. Trabajé con ramas por funcionalidad, Pull Requests a main y una rama production, y la API está documentada con Swagger.
+> Para asegurar la calidad hay 181 pruebas automáticas: 128 en la API con RSpec, 31 en el móvil con Jest y 22 en la web con Vitest. Corren en GitHub Actions en cada Pull Request. Trabajé con ramas por funcionalidad, Pull Requests a main y una rama production, y la API está documentada con Swagger.
 
 ## 11. Del prototipo a una plataforma real · 0:45
 

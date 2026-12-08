@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { discardPending, enqueueExpense, listPending, syncPending } from "./pendingExpenses";
 
@@ -46,12 +47,20 @@ export function OfflineProvider({ children, onSynced }) {
     [refresh],
   );
 
-  // Al abrir la app y cada vez que vuelve la conexión se intenta enviar la cola.
+  // Al abrir la app, cada vez que vuelve la conexión y cada vez que la app vuelve al frente
+  // (el servidor pudo volver a estar disponible sin que cambie la red) se intenta enviar la cola.
   useEffect(() => {
     refresh().then(() => syncNow());
-    return NetInfo.addEventListener((state) => {
+    const unsubscribeNet = NetInfo.addEventListener((state) => {
       if (state.isConnected && state.isInternetReachable !== false) syncNow();
     });
+    const appStateSub = AppState.addEventListener("change", (state) => {
+      if (state === "active") syncNow();
+    });
+    return () => {
+      unsubscribeNet();
+      appStateSub.remove();
+    };
   }, [refresh, syncNow]);
 
   const value = useMemo(

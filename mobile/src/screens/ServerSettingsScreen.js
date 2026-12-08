@@ -8,7 +8,7 @@ import { messageFor } from "../lib/errors";
 import { colors, spacing } from "../theme";
 
 // Permite elegir a qué API conectarse sin recompilar el APK:
-// la desplegada (HTTPS, por ejemplo en Render) o la que corre en un computador de la misma red Wi‑Fi.
+// la desplegada en el servidor del curso (HTTPS) o la que corre en un computador de la misma red Wi‑Fi.
 export default function ServerSettingsScreen({ navigation }) {
   const [url, setUrl] = useState(getApiUrl());
   const [status, setStatus] = useState(null); // { type, text }
@@ -65,20 +65,20 @@ export default function ServerSettingsScreen({ navigation }) {
 
   return (
     <FormScreen>
-      <Text style={styles.intro}>Escribe dónde está la API de BalanceFood. La app agrega «http://» y «/api/v1» por ti.</Text>
+      <Text style={styles.intro}>Escribe dónde está la API de BalanceFood. La app completa «https://» (o «http://» en la red local) y «/api/v1» por ti.</Text>
       {status ? <Banner type={status.type} text={status.text} /> : null}
       {slow && (
         <Banner
           type="info"
           icon="time-outline"
-          text="Esperando respuesta… un servidor gratuito de Render puede tardar hasta un minuto en despertar."
+          text="Esperando respuesta del servidor… está tardando más de lo normal."
         />
       )}
       <TextField
         label="Dirección de la API"
         value={url}
         onChangeText={setUrl}
-        placeholder="Ej.: balancefood-api.onrender.com"
+        placeholder="Ej.: apisecondfood.frubilarz.cl"
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"
@@ -93,8 +93,8 @@ export default function ServerSettingsScreen({ navigation }) {
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>¿Qué dirección escribo?</Text>
         <Text style={styles.item}>
-          <Text style={styles.bold}>API en Render:</Text> la URL del servicio, por ejemplo{" "}
-          <Text style={styles.code}>https://balancefood-api.onrender.com</Text>
+          <Text style={styles.bold}>API publicada (servidor del curso):</Text>{" "}
+          <Text style={styles.code}>apisecondfood.frubilarz.cl</Text>
         </Text>
         <Text style={styles.item}>
           <Text style={styles.bold}>API en tu computador:</Text> su IP en la Wi‑Fi y el puerto, por ejemplo{" "}

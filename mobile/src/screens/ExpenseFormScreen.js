@@ -4,7 +4,7 @@ import { expensesApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { FormScreen } from "../components/Screen";
 import { Banner, Button, ErrorView, Loading, TextField } from "../components/ui";
-import { fieldErrorsFrom, messageFor } from "../lib/errors";
+import { fieldErrorsFrom, isUnreachable, messageFor } from "../lib/errors";
 import { daysAgoISO, isoDate } from "../lib/format";
 import { validateExpense } from "../lib/validation";
 import { useOffline } from "../offline/OfflineContext";
@@ -66,12 +66,12 @@ export default function ExpenseFormScreen({ route, navigation }) {
       // popTo vuelve al listado existente (no apila uno nuevo) y le pasa el mensaje de confirmación.
       navigation.popTo("Expenses", { flash: id ? "Gasto actualizado." : "Gasto registrado." }, { merge: true });
     } catch (err) {
-      if (!id && err?.status === 0 && err.code !== "config") {
-        // Sin conexión: el gasto nuevo queda en la cola y se envía solo al recuperar internet.
+      if (!id && isUnreachable(err)) {
+        // Sin conexión con la API: el gasto nuevo queda en la cola y se envía solo al reconectar.
         await offline.enqueue(payload, { label: payload.description, amount: payload.amount });
         navigation.popTo(
           "Expenses",
-          { flash: "Sin conexión: el gasto se guardó y se enviará al recuperar internet." },
+          { flash: "Sin conexión con el servidor: el gasto se guardó y se enviará solo al reconectar." },
           { merge: true },
         );
         return;

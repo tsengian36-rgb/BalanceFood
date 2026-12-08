@@ -11,6 +11,15 @@ describe("dirección del servidor", () => {
     expect(normalizeApiUrl("")).toBe("");
   });
 
+  it("usa https para dominios públicos y http para la red local", () => {
+    expect(normalizeApiUrl("apisecondfood.frubilarz.cl")).toBe("https://apisecondfood.frubilarz.cl/api/v1");
+    expect(normalizeApiUrl("apisecondfood.frubilarz.cl/api/v1")).toBe("https://apisecondfood.frubilarz.cl/api/v1");
+    expect(normalizeApiUrl("localhost:3000")).toBe("http://localhost:3000/api/v1");
+    expect(normalizeApiUrl("10.0.2.2:3000")).toBe("http://10.0.2.2:3000/api/v1");
+    expect(normalizeApiUrl("mi-pc.local:3000")).toBe("http://mi-pc.local:3000/api/v1");
+    expect(normalizeApiUrl("http://apisecondfood.frubilarz.cl")).toBe("http://apisecondfood.frubilarz.cl/api/v1");
+  });
+
   it("por defecto usa la variable de entorno EXPO_PUBLIC_API_URL", () => {
     expect(DEFAULT_API_URL).toBe("http://api.test/api/v1");
     expect(getApiUrl()).toBe(DEFAULT_API_URL);
