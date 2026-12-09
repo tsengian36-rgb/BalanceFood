@@ -237,6 +237,7 @@ Para publicarlo, subirlo como adjunto de un *Release* de GitHub (Releases → Dr
 - Capturas del flujo móvil y del comportamiento por rol (móvil y web): [`docs/CAPTURAS.md`](docs/CAPTURAS.md).
 - Guion del video de 3 a 5 minutos: [`docs/GUION_VIDEO.md`](docs/GUION_VIDEO.md).
 - Guía para la defensa (dónde está cada cosa, preguntas probables): [`docs/GUIA_DEFENSA.md`](docs/GUIA_DEFENSA.md).
+- **Guion de la defensa de la Tarea 3 (18 minutos, 8 bloques):** [`docs/GUION_TAREA3.md`](docs/GUION_TAREA3.md).
 - Modo demo (web y celular sin servidor) y narración del video que lo explica: [`docs/NARRACION_DEMO.md`](docs/NARRACION_DEMO.md).
 
 ## Documentación de la API
