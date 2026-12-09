@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import LoginScreen from "../src/screens/LoginScreen";
 
 // Simula una instalación nueva del APK sin dirección de servidor.
-jest.mock("../src/config", () => ({ getApiUrl: () => "" }));
+jest.mock("../src/config", () => ({
+  getApiUrl: () => "",
+  isDemoUrl: () => false,
+  saveApiUrl: jest.fn(),
+  DEMO_API_URL: "demo://balancefood",
+}));
 const mockLogin = jest.fn();
 jest.mock("../src/auth/AuthContext", () => ({
   useAuth: () => ({ login: mockLogin, sessionExpired: false }),

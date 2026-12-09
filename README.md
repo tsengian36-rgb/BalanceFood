@@ -26,7 +26,7 @@ de la recarga. Los locales pequeños cerca de los campus tampoco tienen dónde p
 |---|---|---|
 | API REST | [BalanceFood-Backend](https://github.com/tsengian36-rgb/BalanceFood-Backend) | Ruby 3.3 · Rails 7.1 (API) · PostgreSQL · JWT · Pundit · RSpec · Swagger |
 | Aplicación web | [BalanceFood-Frontend](https://github.com/tsengian36-rgb/BalanceFood-Frontend) | React 18 · Vite · React Router · Vitest |
-| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) · **APK 2.2.0** | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest |
+| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) · **APK 2.3.0** | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest |
 
 ## Arquitectura
 
@@ -109,15 +109,17 @@ npx expo start                          # Expo Go o emulador
 | Componente | Comando | Contenido |
 |---|---|---|
 | API | `bundle exec rspec` | 128 ejemplos: modelos, servicios, políticas Pundit, **autorización 200/403/401 por endpoint**, flujo de auth, límite de intentos y specs Swagger |
-| Web | `npm test` | 22 tests (Vitest + Testing Library) |
-| Móvil | `cd mobile && npm test` | 31 tests (Jest + React Native Testing Library) |
+| Web | `npm test` | 25 tests (Vitest + Testing Library) |
+| Móvil | `cd mobile && npm test` | 39 tests (Jest + React Native Testing Library) |
 
 Los tres repositorios tienen CI en GitHub Actions que corre estos tests en cada Pull Request.
 
 ## App móvil: APK
 
-`BalanceFood-2.2.0.apk` (paquete `cl.utem.balancefood`, Android 7 o superior, teléfonos ARM y emuladores x86_64).
+`BalanceFood-2.3.0.apk` (paquete `cl.utem.balancefood`, Android 7 o superior, teléfonos ARM y emuladores x86_64).
 Viene conectada a la API publicada (`https://apisecondfood.frubilarz.cl`); se instala y se usa sin configurar nada.
+Si el servidor no responde, el login ofrece el **modo demo**: la app funciona con un servidor simulado y datos de ejemplo
+guardados en el teléfono (ver [Modo demo](mobile/README.md#modo-demo-sin-servidor)).
 Detalles: [`mobile/README.md`](mobile/README.md#descargar-e-instalar-el-apk).
 Para publicarlo, subirlo como adjunto de un *Release* de GitHub (Releases → Draft a new release).
 

@@ -3,14 +3,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { serverApi } from "../api/endpoints";
 import { FormScreen } from "../components/Screen";
 import { Banner, Button, Card, TextField } from "../components/ui";
-import { DEFAULT_API_URL, getApiUrl, normalizeApiUrl, saveApiUrl } from "../config";
+import { DEFAULT_API_URL, DEMO_API_URL, getApiUrl, isDemoUrl, normalizeApiUrl, saveApiUrl } from "../config";
+import { resetDemoData } from "../demo/demoMode";
 import { messageFor } from "../lib/errors";
 import { colors, spacing } from "../theme";
 
 // Permite elegir a qué API conectarse sin recompilar el APK:
 // la desplegada en el servidor del curso (HTTPS) o la que corre en un computador de la misma red Wi‑Fi.
 export default function ServerSettingsScreen({ navigation }) {
-  const [url, setUrl] = useState(getApiUrl());
+  const [url, setUrl] = useState(isDemoUrl(getApiUrl()) ? "" : getApiUrl());
+  const [demoActive, setDemoActive] = useState(isDemoUrl(getApiUrl()));
   const [status, setStatus] = useState(null); // { type, text }
   const [testing, setTesting] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -57,9 +59,20 @@ export default function ServerSettingsScreen({ navigation }) {
     navigation.goBack();
   };
 
+  const startDemo = async () => {
+    await saveApiUrl(DEMO_API_URL);
+    navigation.goBack();
+  };
+
+  const resetDemo = async () => {
+    await resetDemoData();
+    setStatus({ type: "success", text: "Datos de la demo reiniciados." });
+  };
+
   const resetToDefault = async () => {
     await saveApiUrl("");
     setUrl(DEFAULT_API_URL);
+    setDemoActive(false);
     setStatus({ type: "success", text: "Se usará la dirección por defecto." });
   };
 
@@ -89,6 +102,22 @@ export default function ServerSettingsScreen({ navigation }) {
         <Button title="Probar conexión" icon="wifi" variant="ghost" onPress={test} loading={testing} />
         <Button title="Guardar y volver" icon="checkmark-circle" onPress={saveAndBack} disabled={testing} />
       </View>
+
+      <Card style={styles.card}>
+        <Text style={styles.cardTitle}>Modo demo (sin servidor)</Text>
+        <Text style={styles.item}>
+          La app usa datos de ejemplo guardados en este teléfono, con las mismas reglas y roles que la API. Sirve para
+          mostrarla aunque el servidor no esté disponible.
+        </Text>
+        {demoActive ? (
+          <>
+            <Banner type="info" icon="play-circle-outline" text="La app está en modo demo." />
+            <Button title="Reiniciar datos de la demo" icon="refresh" variant="ghost" small onPress={resetDemo} />
+          </>
+        ) : (
+          <Button title="Usar modo demo" icon="play-circle-outline" variant="ghost" onPress={startDemo} testID="use-demo" />
+        )}
+      </Card>
 
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>¿Qué dirección escribo?</Text>

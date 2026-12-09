@@ -1,4 +1,5 @@
-import { getApiUrl, REQUEST_TIMEOUT_MS } from "../config";
+import { getApiUrl, isDemoUrl, REQUEST_TIMEOUT_MS } from "../config";
+import { demoServer } from "../demo/demoMode";
 import { tokenStorage } from "../auth/tokenStorage";
 
 // Error normalizado de la API: status 0 = sin conexión o servidor inalcanzable.
@@ -36,21 +37,26 @@ export async function request(path, { method = "GET", body, params, baseUrl = ge
   const token = await tokenStorage.get();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
   let response;
-  try {
-    response = await fetch(buildUrl(baseUrl, path, params), {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
-    });
-  } catch {
-    throw new ApiError("Sin conexión con el servidor", 0);
-  } finally {
-    clearTimeout(timer);
+  if (isDemoUrl(baseUrl)) {
+    // Modo demo: responde el servidor simulado del teléfono, con las mismas reglas que la API.
+    const result = await demoServer().handle({ method, path, params, body, token });
+    response = { status: result.status, ok: result.status >= 200 && result.status < 300, json: async () => result.data };
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      response = await fetch(buildUrl(baseUrl, path, params), {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new ApiError("Sin conexión con el servidor", 0);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   if (response.status === 204) return null;

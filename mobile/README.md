@@ -33,7 +33,7 @@ y la lista sigue funcionando sin ordenar. *Cómo llegar* abre la app de mapas na
 
 ## Descargar e instalar el APK
 
-El APK de Android (`BalanceFood-2.2.0.apk`, paquete `cl.utem.balancefood`) funciona en teléfonos ARM y en emuladores x86_64.
+El APK de Android (`BalanceFood-2.3.0.apk`, paquete `cl.utem.balancefood`) funciona en teléfonos ARM y en emuladores x86_64.
 Viene conectado a la API publicada en el servidor del curso: **`https://apisecondfood.frubilarz.cl/api/v1`**.
 
 1. Copiar el APK al teléfono e instalarlo (Android pide permitir "instalar apps de origen desconocido").
@@ -88,7 +88,7 @@ npx expo prebuild --platform android
 cd android && ./gradlew assembleRelease     # → app/build/outputs/apk/release/app-release.apk
 ```
 
-El APK 2.2.0 se compiló así, con `EXPO_PUBLIC_API_URL=https://apisecondfood.frubilarz.cl/api/v1` (firma de depuración de la plantilla de Expo, suficiente para instalarlo y evaluarlo;
+El APK 2.3.0 se compiló así, con `EXPO_PUBLIC_API_URL=https://apisecondfood.frubilarz.cl/api/v1` (firma de depuración de la plantilla de Expo, suficiente para instalarlo y evaluarlo;
 para publicar en Google Play hay que firmarlo con una llave propia). En `app.json` se bloquean los permisos que la app no usa
 y se habilita HTTP sin TLS solo para poder probar contra la API en la red local.
 
@@ -151,7 +151,7 @@ cd mobile
 npm test
 ```
 
-31 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
+39 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
 
 | Archivo | Qué verifica |
 |---|---|
@@ -163,6 +163,22 @@ npm test
 | `serverConfig.test.js` | Dirección del servidor: normalización (`https` para dominios, `http` en la red local), valor por defecto y persistencia |
 | `pendingExpenses.test.js` | Cola sin conexión: guarda, sincroniza en orden, se detiene sin red o con el servidor caído (502) y marca los rechazados (422) |
 | `errors.test.js` | Mensajes por código; 0/502/503/504 cuentan como "sin conexión"; cuándo ofrecer *Reintentar* |
+| `demoServer.test.js` | Modo demo: se activa con «demo», login y 401, permisos 403 por rol, validaciones 422, resumen y recomendador, datos persistentes y reinicio |
+
+## Modo demo (sin servidor)
+
+Para mostrar la app aunque la API no esté disponible (o sin internet), la app trae un **servidor simulado**
+(`src/demo/demoServer.js`) con las mismas rutas `/api/v1`, roles, validaciones y cálculos que la API Rails.
+El cliente (`src/api/client.js`) es el único punto de salida: si la dirección del servidor es `demo://balancefood`,
+responde el servidor simulado en vez de hacer `fetch`. Los datos de ejemplo (5 usuarios, 2 campus, 4 locales,
+15 productos y gastos del mes) se guardan en AsyncStorage, así que lo que se registra se mantiene al cerrar la app.
+
+- **Activarlo:** en el login, *«¿Sin servidor? Usar modo demo»* (o *«Probar en modo demo»* si el servidor falló),
+  o en **Cuenta → Servidor → Usar modo demo**. También se puede escribir `demo` como dirección.
+- **Se nota:** una franja amarilla *«Modo demo · datos de ejemplo guardados en este teléfono»*.
+- **Reiniciar o salir:** **Cuenta → Servidor** → *Reiniciar datos de la demo*, o escribir la dirección de la API real.
+- **Versión web de la demo:** `EXPO_PUBLIC_API_URL=demo npx expo export --platform web` genera la app con el modo
+  demo activado por defecto (es la que se muestra junto a la web en la página de demostración).
 
 ## Estructura
 
