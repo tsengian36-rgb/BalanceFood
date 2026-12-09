@@ -4,7 +4,8 @@
 preguntas individuales.
 
 **Presenta:** Ian Tseng Pereira, Tech Lead de la Tarea 3. El texto de cada lámina está también en las
-notas del orador de la presentación en Canva.
+notas del orador de la presentación en Canva,
+[«BalanceFood · Defensa Tarea 3»](https://www.canva.com/d/htQoHvKxElbuSe1).
 
 | # | Bloque | Láminas | Tiempo | Acumulado |
 |---|---|---|---|---|
@@ -31,7 +32,7 @@ notas del orador de la presentación en Canva.
    1. la presentación;
    2. la web de producción con la sesión cerrada;
    3. Postman con la colección `BalanceFood · Performance del catálogo` importada;
-   4. GitHub Actions del backend (rama `ccr-a3ed4371-1ztfss`, último run en verde);
+   4. GitHub Actions del backend (rama `main`, último run en verde);
    5. el PR [Backend #4](https://github.com/tsengian36-rgb/BalanceFood-Backend/pull/4);
    6. el issue [Backend #6](https://github.com/tsengian36-rgb/BalanceFood-Backend/issues/6).
 4. **Teléfono.**
