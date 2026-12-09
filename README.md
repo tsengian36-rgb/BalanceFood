@@ -24,38 +24,80 @@ de la recarga. Los locales pequeños cerca de los campus tampoco tienen dónde p
 
 | Componente | Ubicación | Stack |
 |---|---|---|
-| API REST | [BalanceFood-Backend](https://github.com/tsengian36-rgb/BalanceFood-Backend) | Ruby 3.3 · Rails 7.1 (API) · PostgreSQL · JWT · Pundit · RSpec · Swagger |
-| Aplicación web | [BalanceFood-Frontend](https://github.com/tsengian36-rgb/BalanceFood-Frontend) | React 18 · Vite · React Router · Vitest |
-| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) · **APK 2.3.0** | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest |
+| API REST | [BalanceFood-Backend](https://github.com/tsengian36-rgb/BalanceFood-Backend) | Ruby 3.3.14 · Rails 8.1 (API) · PostgreSQL 16 · JWT · Pundit · Rack::Attack · RSpec · Swagger (rswag) |
+| Aplicación web | [BalanceFood-Frontend](https://github.com/tsengian36-rgb/BalanceFood-Frontend) | React 18 · Vite 5 · React Router 7 · Vitest · ESLint |
+| Aplicación móvil | [`mobile/`](mobile/) (este repositorio) · **APK 2.3.0** | React Native 0.88 · Expo SDK 58 · React Navigation 7 · Jest · ESLint |
 
 ## Arquitectura
 
-```
-┌──────────────────────┐
-│ Web (React + Vite)   │──┐   HTTPS + JSON
-└──────────────────────┘  │   Authorization: Bearer <JWT>
-                          ├──────────────────────────────► ┌───────────────────────────┐      ┌──────────────┐
-┌──────────────────────┐  │                                │ API Rails (/api/v1)       │ ───► │  PostgreSQL  │
-│ Móvil (React Native) │──┘                                │ auth JWT · Pundit · rswag │      └──────────────┘
-│ token en SecureStore │                                   │ única lógica de negocio   │
-└──────────────────────┘                                   └───────────────────────────┘
+```mermaid
+flowchart LR
+  subgraph Clientes
+    W["Web · React + Vite<br/>websecondfood.frubilarz.cl"]
+    M["App móvil · React Native (Expo)<br/>APK 2.3.0 · token en SecureStore"]
+  end
+  subgraph Servidor["Servidor del curso (Docker)"]
+    RP["Proxy inverso<br/>HTTPS / TLS"]
+    subgraph API["API Rails 8.1 · /api/v1"]
+      C["Controladores<br/>(HTTP, strong params)"] --> PO["Políticas Pundit<br/>(rol y propietario)"]
+      C --> Q["Query objects<br/>(RestaurantsQuery)"]
+      C --> S["Servicios<br/>(resumen, recomendador)"]
+      C --> SE["Serializadores<br/>(JSON + permisos)"]
+      Q --> MO["Modelos + scopes"]
+      S --> MO
+    end
+    DB[("PostgreSQL 16")]
+  end
+  W -- "HTTPS + JSON<br/>Bearer JWT" --> RP
+  M -- "HTTPS + JSON<br/>Bearer JWT" --> RP
+  RP --> C
+  MO --> DB
 ```
 
-Web y móvil son dos interfaces del **mismo** backend y la **misma** base de datos. Las reglas de negocio
-(saldo, presupuesto, proyección, distancia, permisos) viven solo en la API.
+- Web y móvil son dos interfaces del **mismo** backend y la **misma** base de datos: lo que se crea en
+  una aparece en la otra.
+- Las reglas de negocio viven solo en la API: saldo, presupuesto, proyección, distancia y permisos.
+- Cada cliente centraliza sus llamadas en **un solo cliente HTTP**, `src/api/client.js`, que maneja
+  la URL base, el token, los errores normalizados y el 401.
 
 ## Modelo de datos
 
-```
-users (role: student|merchant|admin, monthly_allowance)
-  ├─< expenses (amount, spent_on, description) >─┐
-  └─< restaurants (owner_id) >─< menu_items (price, category, available)
-campuses ─< restaurants (campus_id, latitude, longitude)
-revoked_tokens (jti) — logout real de JWT
+```mermaid
+erDiagram
+  users ||--o{ expenses : registra
+  users ||--o{ restaurants : "es dueño (comercio)"
+  campuses ||--o{ restaurants : agrupa
+  restaurants ||--o{ menu_items : "tiene en su carta"
+  menu_items |o--o{ expenses : "origen del gasto"
+  users {
+    string email UK
+    string role "student | merchant | admin"
+    int monthly_allowance
+  }
+  restaurants {
+    string name "único por campus"
+    decimal latitude
+    decimal longitude
+  }
+  menu_items {
+    int price "CHECK > 0"
+    bool available
+  }
+  expenses {
+    int amount
+    date spent_on
+  }
+  revoked_tokens {
+    string jti UK "logout real de JWT"
+  }
 ```
 
-Claves foráneas reales, índices en FK y campos de búsqueda, restricciones `NOT NULL`, `UNIQUE` y `CHECK`
-(precio > 0, rol válido, coordenadas en rango). Detalle en el README del backend.
+La base usa claves foráneas reales y restricciones `NOT NULL`, `UNIQUE` y `CHECK` (precio > 0, rol
+válido, coordenadas en rango).
+
+Tiene índices en las claves foráneas, en los campos de búsqueda y uno **parcial**
+`menu_items (restaurant_id, price) WHERE available` para el precio más barato del catálogo (ver
+[Performance](#calidad-performance-y-seguridad-tarea-3)). El detalle está en el README del backend.
 
 ## Roles y matriz de permisos
 
@@ -108,11 +150,78 @@ npx expo start                          # Expo Go o emulador
 
 | Componente | Comando | Contenido |
 |---|---|---|
-| API | `bundle exec rspec` | 128 ejemplos: modelos, servicios, políticas Pundit, **autorización 200/403/401 por endpoint**, flujo de auth, límite de intentos y specs Swagger |
+| API | `bundle exec rspec` | 144 ejemplos (detalle abajo) |
 | Web | `npm test` | 25 tests (Vitest + Testing Library) |
 | Móvil | `cd mobile && npm test` | 39 tests (Jest + React Native Testing Library) |
 
-Los tres repositorios tienen CI en GitHub Actions que corre estos tests en cada Pull Request.
+Los 144 ejemplos de la API cubren:
+
+- modelos, servicios, políticas Pundit y el query object;
+- **autorización 200/403/401 por endpoint**;
+- **23 endpoints sensibles con 401** sin token o con un token vencido, revocado o mal firmado;
+- la regresión de performance;
+- el flujo de auth, el límite de intentos y las specs de Swagger.
+
+## CI/CD
+
+| Repositorio | Pipeline (GitHub Actions, en **cada push y cada Pull Request**) |
+|---|---|
+| API · [`ci.yml`](https://github.com/tsengian36-rgb/BalanceFood-Backend/blob/main/.github/workflows/ci.yml) | Dependencias (bundler con caché) → **RuboCop** → **Brakeman + bundler-audit** → RSpec con PostgreSQL 16 → **build de la imagen Docker**, que debe arrancar y responder `/up` |
+| Web · [`ci.yml`](https://github.com/tsengian36-rgb/BalanceFood-Frontend/blob/main/.github/workflows/ci.yml) | `npm ci` → **ESLint** → **npm audit** (producción, nivel alto) → Vitest → `vite build` (normal y demo) |
+| Móvil · [`mobile.yml`](.github/workflows/mobile.yml) | `npm ci` → **ESLint** (config de Expo) → **npm audit** → Jest → `expo export` del bundle Android |
+
+**Despliegue continuo:** al integrar en `main`, **Jenkins** construye las imágenes Docker de la API y
+de la web y las publica en el servidor del curso:
+
+1. pruebas dentro de `ruby:3.3.14-slim`;
+2. `docker build`;
+3. migraciones;
+4. reemplazo del contenedor;
+5. chequeo de salud en `/up`.
+
+El detalle está en el `Jenkinsfile` y en la sección *Despliegue* del README de cada repositorio.
+
+| Componente | URL de producción |
+|---|---|
+| API | https://apisecondfood.frubilarz.cl (Swagger en `/api-docs`) |
+| Web | https://websecondfood.frubilarz.cl |
+| Móvil | APK 2.3.0 conectada a la API de producción |
+
+## Variables de entorno
+
+| Componente | Variable | Para qué |
+|---|---|---|
+| API | `DATABASE_URL` (prod) · `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` (dev/test) | Conexión a PostgreSQL |
+| API | `SECRET_KEY_BASE` | Firma de cookies y **JWT**; en producción viene del almacén de credenciales de Jenkins |
+| API | `FRONTEND_ORIGIN` | Orígenes permitidos por CORS |
+| API | `RAILS_LOG_LEVEL`, `RAILS_MAX_THREADS`, `PORT`, `WEB_CONCURRENCY` | Servidor (opcionales) |
+| Web | `VITE_API_URL` | URL de la API (`VITE_DEMO_MODE=true` compila el modo demo) |
+| Móvil | `EXPO_PUBLIC_API_URL` | URL de la API con la que se compila la APK |
+
+Cada repositorio tiene un `.env.example` documentado. Los `.env` no se versionan.
+
+## Calidad, performance y seguridad (Tarea 3)
+
+| Tema | Documento | En una línea |
+|---|---|---|
+| Mejora arquitectónica | [MEJORA_ARQUITECTONICA.md](https://github.com/tsengian36-rgb/BalanceFood-Backend/blob/main/docs/MEJORA_ARQUITECTONICA.md) | *Query object* `RestaurantsQuery`: el controlador solo autoriza y serializa, y la consulta se prueba sola |
+| Performance (Postman) | [PERFORMANCE.md](https://github.com/tsengian36-rgb/BalanceFood-Backend/blob/main/docs/PERFORMANCE.md) · [colección](https://github.com/tsengian36-rgb/BalanceFood-Backend/tree/main/docs/postman) | El catálogo dejaba de cargar 6.015 platos por petición: **128,9 → 17,0 ms (−87 %)** con 30 iteraciones |
+| Seguridad | [SEGURIDAD.md](https://github.com/tsengian36-rgb/BalanceFood-Backend/blob/main/docs/SEGURIDAD.md) | Checklist de 7 puntos con evidencia; Rails 8.1.4.1 y Ruby 3.3.14 sin avisos de Brakeman ni bundler-audit |
+| Tablero y flujo Git | [TABLERO_TAREA3.md](docs/TABLERO_TAREA3.md) | Épicas → historias → tareas, con responsable, estado y PR |
+
+## Decisiones técnicas
+
+| Decisión | Motivo |
+|---|---|
+| API única en Rails, con web y móvil como clientes | Una sola fuente de reglas de negocio y permisos; los datos se comparten entre web y móvil |
+| JWT con `jti` y tabla `revoked_tokens` | El token sirve igual en web y móvil, y el logout lo invalida de verdad |
+| Pundit en la API (los clientes solo ocultan botones) | La seguridad no depende de la interfaz; la API responde 401 o 403 |
+| Query objects y servicios | Controladores delgados y lógica que se prueba sin HTTP |
+| Precio más barato calculado en SQL, con índice parcial | Medido en Postman: −87 % en el catálogo |
+| Presupuesto diario según días hábiles | La beca se usa en días de clases (`BusinessCalendar`) |
+| Modo sin conexión en el móvil | En el campus la señal falla; los gastos se encolan y se sincronizan después |
+| Modo demo en web y móvil | Respaldo para mostrar la app si el servidor no responde; **no reemplaza a producción** |
+| Docker + Jenkins en el servidor del curso | Mismo artefacto probado en CI y desplegado; migraciones automáticas al arrancar |
 
 ## App móvil: APK
 
@@ -137,8 +246,8 @@ Swagger/OpenAPI generado con rswag en `/api-docs` (incluye roles, códigos 401/4
 ## Gestión del proyecto
 
 - Flujo del tablero: **BACKLOG → DESARROLLO → REVISIÓN → QA → PRODUCCIÓN**.
-- Épicas, historias y tareas técnicas de la Tarea 2: [`docs/TABLERO_TAREA2.md`](docs/TABLERO_TAREA2.md).
-- Ramas por funcionalidad, Pull Requests con code review de otro integrante y merge a `main`.
+- Épicas, historias y tareas técnicas: Tarea 2 en [`docs/TABLERO_TAREA2.md`](docs/TABLERO_TAREA2.md) y Tarea 3 en [`docs/TABLERO_TAREA3.md`](docs/TABLERO_TAREA3.md).
+- Flujo: **issue → rama → Pull Request con review → CI en verde → merge a `main` → deploy con Jenkins**.
 
 | Etapa | Tech Lead | Software Engineers |
 |---|---|---|
@@ -148,5 +257,9 @@ Swagger/OpenAPI generado con rswag en `/api-docs` (incluye roles, códigos 401/4
 
 ## Uso de inteligencia artificial
 
-Se usó IA como apoyo para generar código, tests y documentación. Cada integrante revisó, probó y es responsable
-del código que incorporó, y puede explicarlo y modificarlo.
+Se mantiene la política de las tareas anteriores. Se usó IA (Claude) como apoyo para desarrollo,
+pruebas, depuración, refactorización, documentación y optimización. Por ejemplo, ayudó a analizar los
+logs y el `EXPLAIN ANALYZE` de la optimización del catálogo.
+
+Todo cambio pasó por las pruebas automáticas y por el pipeline de CI antes de integrarse. Cada
+integrante revisó, probó y es responsable del código que incorporó, y puede explicarlo y modificarlo.
