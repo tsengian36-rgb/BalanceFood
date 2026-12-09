@@ -82,7 +82,7 @@ Presentación individual de Ian Tseng Pereira. Formato: **15 minutos de presenta
 
 *Hacer:* Correr en vivo: bundle exec rspec spec/requests/authorization_spec.rb en el backend y npm test en la carpeta mobile.
 
-> Hay 169 pruebas automáticas. En la API, 125 con RSpec: por endpoint pruebo el caso permitido, el 403 y el 401, además de políticas, modelos, servicios y Swagger. En el móvil, 26 con Jest: el login, el cliente API con token, 401, 403, 422 y sin red, las validaciones y la cola sin conexión. Y en la web, 18 con Vitest. Lo pedido era al menos dos endpoints con 403 y tres tests móviles. Lo muestro corriendo.
+> Hay 192 pruebas automáticas. En la API, 128 con RSpec: por endpoint pruebo el caso permitido, el 403 y el 401, además de políticas, modelos, servicios y Swagger. En el móvil, 39 con Jest: el login, el cliente API con token, 401, 403, 422 y sin red, las validaciones y la cola sin conexión y el modo demo. Y en la web, 25 con Vitest. Lo pedido era al menos dos endpoints con 403 y tres tests móviles. Lo muestro corriendo.
 
 ## 16. Entregables · 0:30
 

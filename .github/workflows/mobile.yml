@@ -1,14 +1,20 @@
+# Pipeline de la app móvil: se ejecuta en cada push (cualquier rama) y en cada Pull Request
+# que toque mobile/. Etapas: 1) dependencias, 2) linter, 3) seguridad, 4) tests y 5) build.
 name: Mobile CI
 
 on:
   push:
-    branches: [main, production]
     paths: ["mobile/**", ".github/workflows/mobile.yml"]
   pull_request:
     paths: ["mobile/**", ".github/workflows/mobile.yml"]
 
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  mobile:
+    name: Lint, seguridad, tests y build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,6 +26,15 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - name: Tests (Jest + React Native Testing Library)
+      - name: 1. Instalar dependencias
+        run: npm ci
+      - name: 2. Lint (ESLint con la configuración de Expo)
+        run: npm run lint
+      - name: 3. Seguridad (npm audit de las dependencias de producción)
+        run: npm audit --omit=dev --audit-level=high
+      - name: 4. Tests (Jest + React Native Testing Library)
         run: npm test -- --ci
+      - name: 5. Build (bundle JavaScript de Android con Expo)
+        run: npx expo export --platform android --output-dir dist-android
+        env:
+          EXPO_PUBLIC_API_URL: https://apisecondfood.frubilarz.cl/api/v1

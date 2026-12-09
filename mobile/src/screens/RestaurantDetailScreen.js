@@ -6,7 +6,7 @@ import { ListScreen } from "../components/Screen";
 import { Banner, Button, ErrorView, Loading, Money, StaleBanner, Tag } from "../components/ui";
 import { useOffline } from "../offline/OfflineContext";
 import { useApi } from "../hooks/useApi";
-import { messageFor } from "../lib/errors";
+import { isUnreachable, messageFor } from "../lib/errors";
 import { clp, isoDate } from "../lib/format";
 import { colors, radius, spacing } from "../theme";
 
@@ -55,10 +55,10 @@ export default function RestaurantDetailScreen({ route, navigation }) {
       await refreshUser();
       setNotice({ type: "success", text: `Listo: ${item.name} quedó registrado en tus gastos.` });
     } catch (err) {
-      if (err?.status === 0 && err.code !== "config") {
-        // Sin conexión: se guarda en la cola y se envía a la API cuando vuelva internet.
+      if (isUnreachable(err)) {
+        // Sin conexión con la API: se guarda en la cola y se envía cuando se pueda.
         await offline.enqueue(payload, { label: `${item.name} — ${restaurant.name}`, amount: item.price });
-        setNotice({ type: "info", text: `Sin conexión: ${item.name} se registrará automáticamente al recuperar internet.` });
+        setNotice({ type: "info", text: `Sin conexión con el servidor: ${item.name} se registrará automáticamente al reconectar.` });
       } else {
         setNotice({ type: "danger", text: messageFor(err) });
       }

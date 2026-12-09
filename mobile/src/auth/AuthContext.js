@@ -4,6 +4,7 @@ import { authApi } from "../api/endpoints";
 import { loadApiUrl } from "../config";
 import { clearCache, readCache, writeCache } from "../offline/cache";
 import { clearPending } from "../offline/pendingExpenses";
+import { isUnreachable } from "../lib/errors";
 import { tokenStorage } from "./tokenStorage";
 
 const AuthContext = createContext(null);
@@ -34,12 +35,13 @@ export function AuthProvider({ children }) {
           writeCache("me", me);
         }
       } catch (err) {
-        if (err?.status === 0) {
-          // Sin conexión: se entra con el último usuario conocido (modo sin conexión).
+        if (err?.status === 401) {
+          // Token vencido o revocado: hay que volver a ingresar.
+          await tokenStorage.clear();
+        } else if (isUnreachable(err)) {
+          // Sin internet o servidor reiniciándose: se entra con el último usuario conocido.
           const cached = await readCache("me");
           if (cached) setUser(cached.data);
-        } else {
-          await tokenStorage.clear();
         }
       } finally {
         setRestoring(false);

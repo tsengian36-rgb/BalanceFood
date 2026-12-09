@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
-import { getApiUrl } from "../config";
+import { DEMO_API_URL, getApiUrl, isDemoUrl, saveApiUrl } from "../config";
 import { useAuth } from "../auth/AuthContext";
 import { FormScreen } from "../components/Screen";
 import { Banner, Button, Card, TextField } from "../components/ui";
-import { messageFor } from "../lib/errors";
+import { isUnreachable, messageFor } from "../lib/errors";
 import { validateLogin } from "../lib/validation";
 import { colors, radius, spacing } from "../theme";
 
@@ -24,6 +24,7 @@ export default function LoginScreen({ navigation }) {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
+  const [serverDown, setServerDown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const passwordRef = useRef(null);
@@ -34,6 +35,7 @@ export default function LoginScreen({ navigation }) {
     useCallback(() => {
       setServer(getApiUrl());
       setFormError("");
+      setServerDown(false);
     }, []),
   );
 
@@ -49,6 +51,13 @@ export default function LoginScreen({ navigation }) {
 
   const goToServer = () => navigation.navigate("ServerSettings");
 
+  // Modo demo: la app funciona con datos de ejemplo aunque el servidor no esté disponible.
+  const startDemo = async () => {
+    setServer(await saveApiUrl(DEMO_API_URL));
+    setFormError("");
+    setServerDown(false);
+  };
+
   const fillDemoAccount = (account) => {
     setEmail(account.email);
     setPassword(DEMO_PASSWORD);
@@ -58,6 +67,7 @@ export default function LoginScreen({ navigation }) {
 
   const submit = async () => {
     setFormError("");
+    setServerDown(false);
     // Sin servidor no hay a quién preguntar: se lleva a la pantalla para configurarlo.
     if (!server) {
       goToServer();
@@ -73,6 +83,7 @@ export default function LoginScreen({ navigation }) {
       await login(email.trim(), password);
     } catch (err) {
       setFormError(messageFor(err));
+      setServerDown(isUnreachable(err));
       setBusy(false);
     }
   };
@@ -91,18 +102,21 @@ export default function LoginScreen({ navigation }) {
             <Ionicons name="server-outline" size={22} color={colors.warning} />
             <Text style={styles.setupTitle}>Primero conecta la app con la API</Text>
           </View>
-          <Text style={styles.setupText}>Indica la dirección del servidor de BalanceFood (Render o tu computador).</Text>
+          <Text style={styles.setupText}>Indica la dirección del servidor de BalanceFood (la publicada o la de tu computador).</Text>
           <Button title="Configurar servidor" icon="settings-outline" onPress={goToServer} />
         </Card>
       )}
 
       {sessionExpired && <Banner type="warning" text="Tu sesión expiró. Vuelve a ingresar." />}
       {formError ? <Banner type="danger" text={formError} /> : null}
+      {serverDown && !isDemoUrl(server) ? (
+        <Button title="Probar en modo demo (sin servidor)" icon="play-circle-outline" variant="ghost" onPress={startDemo} />
+      ) : null}
       {slow && (
         <Banner
           type="info"
           icon="time-outline"
-          text="Despertando el servidor… en el plan gratuito puede tardar hasta un minuto."
+          text="Conectando con el servidor… está tardando más de lo normal."
         />
       )}
 
@@ -159,10 +173,20 @@ export default function LoginScreen({ navigation }) {
       <Pressable accessibilityRole="button" accessibilityLabel="Configurar servidor" onPress={goToServer} style={styles.server}>
         <Ionicons name="server-outline" size={16} color={server ? colors.muted : colors.danger} />
         <Text style={[styles.serverText, !server && { color: colors.danger }]} numberOfLines={1}>
-          {server ? `Servidor: ${server.replace(/^https?:\/\//, "")}` : "Sin servidor configurado"}
+          {isDemoUrl(server)
+            ? "Modo demo (sin servidor)"
+            : server
+              ? `Servidor: ${server.replace(/^https?:\/\//, "")}`
+              : "Sin servidor configurado"}
         </Text>
         <Text style={styles.serverLink}>Cambiar</Text>
       </Pressable>
+      {!isDemoUrl(server) && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Usar modo demo" onPress={startDemo} style={styles.demoLink}>
+          <Text style={styles.serverText}>¿Sin servidor? </Text>
+          <Text style={styles.serverLink}>Usar modo demo</Text>
+        </Pressable>
+      )}
     </FormScreen>
   );
 }
@@ -195,4 +219,5 @@ const styles = StyleSheet.create({
   server: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.xl, alignSelf: "center", padding: spacing.sm },
   serverText: { color: colors.muted, fontSize: 13, flexShrink: 1 },
   serverLink: { color: colors.primary, fontWeight: "700", fontSize: 13 },
+  demoLink: { flexDirection: "row", alignItems: "center", alignSelf: "center", padding: spacing.xs },
 });

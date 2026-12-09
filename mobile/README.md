@@ -33,15 +33,17 @@ y la lista sigue funcionando sin ordenar. *Cómo llegar* abre la app de mapas na
 
 ## Descargar e instalar el APK
 
-El APK de Android (`BalanceFood-2.1.0.apk`, paquete `cl.utem.balancefood`) funciona en teléfonos ARM y en emuladores x86_64.
+El APK de Android (`BalanceFood-2.3.0.apk`, paquete `cl.utem.balancefood`) funciona en teléfonos ARM y en emuladores x86_64.
+Viene conectado a la API publicada en el servidor del curso: **`https://apisecondfood.frubilarz.cl/api/v1`**.
 
 1. Copiar el APK al teléfono e instalarlo (Android pide permitir "instalar apps de origen desconocido").
-2. Abrir BalanceFood. En el login, tocar **Servidor: … Cambiar**.
-3. Escribir la dirección de la API, por ejemplo la desplegada (`https://<tu-api>`) o la del computador en la misma Wi‑Fi
-   (`192.168.1.20:3000`, con la API levantada con `bin/rails s -b 0.0.0.0`). La app completa `http://` y `/api/v1`.
-4. **Probar conexión** → **Guardar y volver**, e ingresar con un usuario de prueba.
+   Si había una versión anterior, se actualiza encima sin desinstalar.
+2. Abrir BalanceFood e ingresar con un usuario de prueba (botones *Estudiante*, *Comercio* o *Admin* del login).
 
-Para un emulador de Android Studio la dirección de tu computador es `10.0.2.2:3000`.
+Para usar otra API (por ejemplo la de tu computador en la misma Wi‑Fi), en el login tocar **Servidor: … Cambiar**,
+escribir `192.168.1.20:3000` (API levantada con `bin/rails s -b 0.0.0.0`), **Probar conexión** y **Guardar y volver**.
+La app completa `https://` para dominios, `http://` para IPs de la red local y `/api/v1`. En un emulador de Android Studio
+tu computador es `10.0.2.2:3000`. *Usar la dirección por defecto* vuelve a la API publicada.
 
 ## Requisitos
 
@@ -63,7 +65,7 @@ npx expo start              # escanea el QR con Expo Go, o presiona "a" (Android
 
 | Variable | Ejemplo | Uso |
 |---|---|---|
-| `EXPO_PUBLIC_API_URL` | `http://192.168.1.20:3000/api/v1` | URL base de la API. En un teléfono físico usa la **IP de tu computador** en la red local, no `localhost`. En producción, la URL desplegada (HTTPS). |
+| `EXPO_PUBLIC_API_URL` | `https://apisecondfood.frubilarz.cl/api/v1` | URL base de la API con la que se compila la app. Para desarrollo en un teléfono físico usa la **IP de tu computador** en la red local (`http://192.168.1.20:3000/api/v1`), no `localhost`. |
 
 La URL no está escrita en el código: `src/config.js` la lee de `process.env.EXPO_PUBLIC_API_URL`, que Expo inyecta
 desde el archivo `.env` (no versionado). Además, la pantalla **Servidor** permite cambiarla sin recompilar (se guarda en el
@@ -86,7 +88,7 @@ npx expo prebuild --platform android
 cd android && ./gradlew assembleRelease     # → app/build/outputs/apk/release/app-release.apk
 ```
 
-El APK 2.1.0 se compiló así (firma de depuración de la plantilla de Expo, suficiente para instalarlo y evaluarlo;
+El APK 2.3.0 se compiló así, con `EXPO_PUBLIC_API_URL=https://apisecondfood.frubilarz.cl/api/v1` (firma de depuración de la plantilla de Expo, suficiente para instalarlo y evaluarlo;
 para publicar en Google Play hay que firmarlo con una llave propia). En `app.json` se bloquean los permisos que la app no usa
 y se habilita HTTP sin TLS solo para poder probar contra la API en la red local.
 
@@ -118,11 +120,12 @@ pestañas y botones según `user.role` y el objeto `permissions` que la API entr
 
 ## Sin conexión (offline first)
 
-- **Lecturas:** `useApi` guarda la última respuesta de cada pantalla (`src/offline/cache.js`, AsyncStorage). Sin red se muestra
-  esa copia con el aviso *"Sin conexión: mostrando datos guardados el dd/mm hh:mm"*.
+- **Lecturas:** `useApi` guarda la última respuesta de cada pantalla (`src/offline/cache.js`, AsyncStorage). Sin red, o con el
+  servidor caído o reiniciándose (502/503/504, por ejemplo durante un despliegue), se muestra esa copia con el aviso
+  *"Sin conexión: mostrando datos guardados el dd/mm hh:mm"*. La sesión no se cierra: solo un 401 obliga a volver a ingresar.
 - **Gastos nuevos:** si no hay red, `POST /expenses` no se pierde: queda en una cola (`src/offline/pendingExpenses.js`) que se
-  muestra en *Mis gastos* como "Pendientes de sincronizar". Al volver internet (`NetInfo`) se envía sola y el listado y el saldo
-  se recargan. Si la API rechaza un gasto (422), queda en la cola con el motivo y se puede descartar.
+  muestra en *Mis gastos* como "Pendientes de sincronizar". Se envía sola al volver internet (`NetInfo`) y cada vez que la app
+  vuelve al frente, y el listado y el saldo se recargan. Si la API rechaza un gasto (422), queda en la cola con el motivo y se puede descartar.
 - La API sigue siendo la que valida y calcula todo; al cerrar sesión se borran la caché y la cola del teléfono.
 
 ## Manejo de errores
@@ -135,7 +138,8 @@ pestañas y botones según `user.role` y el objeto `permissions` que la API entr
 | No autenticado (401) | Vuelve al login con "Tu sesión expiró" |
 | Sin permiso (403) | "No tienes permisos para realizar esta acción." + botón *Volver* |
 | Recurso inexistente (404) | Mensaje + botón *Volver* a una pantalla válida |
-| Sin conexión / servidor caído | Barra "Sin conexión" (NetInfo) + mensaje con botón **Reintentar** (timeout de 15 s) |
+| Sin conexión | Barra "Sin conexión" (NetInfo) + datos guardados + mensaje con botón **Reintentar** (timeout de 20 s) |
+| Servidor caído o reiniciándose (502/503/504) | "El servidor no está disponible en este momento…", datos guardados y gastos en cola; la sesión se mantiene |
 
 Nunca se muestran trazas ni JSON crudo (`src/lib/errors.js`). Se respetan zonas seguras (`react-native-safe-area-context`),
 el teclado (`KeyboardAvoidingView`) y el botón Atrás de Android (native stack).
@@ -147,7 +151,7 @@ cd mobile
 npm test
 ```
 
-24 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
+39 tests con **Jest** (`jest-expo`) y **React Native Testing Library** en `__tests__/`:
 
 | Archivo | Qué verifica |
 |---|---|
@@ -156,8 +160,25 @@ npm test
 | `validation.test.js` | Validaciones de login, registro, gasto y plato |
 | `ErrorView.test.js` | *Reintentar* sin conexión; *Volver* (sin reintentar) ante 403 |
 | `format.test.js` | Pesos chilenos, fechas y distancias |
-| `serverConfig.test.js` | Dirección del servidor: normalización, valor por defecto y persistencia |
-| `pendingExpenses.test.js` | Cola sin conexión: guarda, sincroniza en orden, se detiene sin red y marca los rechazados |
+| `serverConfig.test.js` | Dirección del servidor: normalización (`https` para dominios, `http` en la red local), valor por defecto y persistencia |
+| `pendingExpenses.test.js` | Cola sin conexión: guarda, sincroniza en orden, se detiene sin red o con el servidor caído (502) y marca los rechazados (422) |
+| `errors.test.js` | Mensajes por código; 0/502/503/504 cuentan como "sin conexión"; cuándo ofrecer *Reintentar* |
+| `demoServer.test.js` | Modo demo: se activa con «demo», login y 401, permisos 403 por rol, validaciones 422, resumen y recomendador, datos persistentes y reinicio |
+
+## Modo demo (sin servidor)
+
+Para mostrar la app aunque la API no esté disponible (o sin internet), la app trae un **servidor simulado**
+(`src/demo/demoServer.js`) con las mismas rutas `/api/v1`, roles, validaciones y cálculos que la API Rails.
+El cliente (`src/api/client.js`) es el único punto de salida: si la dirección del servidor es `demo://balancefood`,
+responde el servidor simulado en vez de hacer `fetch`. Los datos de ejemplo (5 usuarios, 2 campus, 4 locales,
+15 productos y gastos del mes) se guardan en AsyncStorage, así que lo que se registra se mantiene al cerrar la app.
+
+- **Activarlo:** en el login, *«¿Sin servidor? Usar modo demo»* (o *«Probar en modo demo»* si el servidor falló),
+  o en **Cuenta → Servidor → Usar modo demo**. También se puede escribir `demo` como dirección.
+- **Se nota:** una franja amarilla *«Modo demo · datos de ejemplo guardados en este teléfono»*.
+- **Reiniciar o salir:** **Cuenta → Servidor** → *Reiniciar datos de la demo*, o escribir la dirección de la API real.
+- **Versión web de la demo:** `EXPO_PUBLIC_API_URL=demo npx expo export --platform web` genera la app con el modo
+  demo activado por defecto (es la que se muestra junto a la web en la página de demostración).
 
 ## Estructura
 

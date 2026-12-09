@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { expensesApi } from "../api/endpoints";
+import { isUnreachable } from "../lib/errors";
 
 // Cola de gastos registrados sin conexión. Cuando vuelve internet se envían a la API en orden
 // (POST /expenses); la API valida y calcula todo como siempre. Si la API rechaza uno (422),
@@ -45,7 +46,7 @@ export async function clearPending() {
   await AsyncStorage.removeItem(KEY);
 }
 
-// Envía la cola. Se detiene si sigue sin conexión (status 0) para reintentar más tarde.
+// Envía la cola. Se detiene si no alcanza la API (sin internet o servidor caído) para reintentar más tarde.
 // Devuelve cuántos se sincronizaron, cuántos fueron rechazados y si quedó sin red.
 export async function syncPending({ create = expensesApi.create } = {}) {
   const list = await load();
@@ -63,7 +64,7 @@ export async function syncPending({ create = expensesApi.create } = {}) {
       await create(item.payload);
       synced += 1;
     } catch (err) {
-      if (err?.status === 0) {
+      if (isUnreachable(err)) {
         offline = true;
         remaining.push(item);
       } else if (err?.status === 401) {

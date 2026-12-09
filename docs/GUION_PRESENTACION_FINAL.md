@@ -1,8 +1,8 @@
 # Guion de la presentación final · BalanceFood
 
-Presentación individual de Ian Tseng Pereira. Formato: **10 minutos de exposición + 5 de preguntas**. Son 12 láminas y el guion dura 10:00 justos; si vas atrasado, acorta la lámina 7 (la demo). El mismo texto está en las notas del orador de la presentación en Canva.
+Presentación individual de Ian Tseng Pereira. Formato: **10 minutos de exposición + 5 de preguntas**. Son 12 láminas y el guion dura 10:00 justos. La lámina 7 es el video de la demo (1:43), que no se puede acortar: si vas atrasado, resume la 8 o la 11. El mismo texto está en las notas del orador de la presentación en Canva.
 
-**Antes de empezar:** ten abierta la app (o el video de 3:22) para la lámina 7, y GitHub con los repositorios por si preguntan por el código.
+**Antes de empezar:** la lámina 7 trae el video de la demo (1:43, sin sonido): haz clic en él para reproducirlo y narra encima con el texto de abajo. Ten abierta la página de la demo y GitHub con los repositorios por si en las preguntas piden verlo en vivo o revisar el código.
 
 ---
 
@@ -26,19 +26,35 @@ Presentación individual de Ian Tseng Pereira. Formato: **10 minutos de exposici
 
 > Técnicamente son dos interfaces sobre un mismo núcleo. La web está hecha en React con Vite, y la app móvil en React Native con Expo. Las dos consumen la misma API REST en Rails 7, con JWT para la sesión, Pundit para los permisos y Swagger para la documentación, sobre PostgreSQL. Toda la lógica de negocio vive en la API: el saldo, la proyección y las distancias las calcula el backend, así la web y el teléfono siempre muestran lo mismo.
 
-## 6. La web adapta cada vista al rol · 0:45
+## 6. La web adapta cada vista al rol · 0:40
 
-> Esta es la web. Cada rol tiene una experiencia distinta: aquí el estudiante ve su saldo, cuánto puede gastar hoy, la proyección a fin de mes y en qué se le va la beca. Las rutas están protegidas por rol, y los errores aparecen junto a cada campo, nunca como un error técnico.
+> Esta es la web. Cada rol tiene una experiencia distinta: el estudiante ve su saldo, cuánto puede gastar hoy y la proyección a fin de mes. Las rutas están protegidas por rol, y los errores aparecen junto a cada campo, nunca como un error técnico.
 
-## 7. Un flujo completo, en el bolsillo · 1:30
+## 7. La demo, funcionando (video) · 1:45
 
-*Muestra la app en vivo o un trozo del video de demostración.*
+*Haz clic en el video para reproducirlo. Dura 1:43 y no tiene sonido: los tiempos de abajo son los del video.*
 
-> Y esta es la app móvil, que consume la misma API. El flujo completo: inicio sesión, veo el panel con mi saldo y cuánto puedo gastar hoy, busco un local y registro un gasto. Al guardar vuelvo al listado con la confirmación «Gasto registrado» y el total actualizado; también puedo editarlo. Si entro como comercio o administrador, las pestañas cambian según el rol.
+> Ahora les muestro la demo funcionando: la web y la app móvil lado a lado, sin servidor.
 
-## 8. Funciones que solo tienen sentido en el teléfono · 1:00
+| Video | Qué decir |
+|---|---|
+| 0:00 | La web a la izquierda y el celular a la derecha, con los mismos datos de ejemplo. |
+| 0:06 | Entro a la web como estudiante: el panel calcula mi saldo, cuánto puedo gastar hoy y la proyección. |
+| 0:14 | En el celular entro con la misma cuenta y veo el mismo saldo. |
+| 0:21 | Registro un gasto desde el celular: empanada de pino, mil novecientos pesos. |
+| 0:31 | Recargo la web y el gasto ya aparece: las dos apps comparten los datos. |
+| 0:40 | Si envío el formulario vacío, cada campo explica qué falta. |
+| 0:45 | Y si un estudiante entra a administración, recibe acceso denegado. |
+| 0:51 | Como comercio, Casino Don Lucho abre su carta… |
+| 1:00 | …y cambia el precio del menú del día a tres mil trescientos. |
+| 1:07 | En el celular, el precio nuevo ya aparece. |
+| 1:16 | El administrador gestiona usuarios y roles. |
+| 1:24 | En la APK, el modo demo se activa en Cuenta, Servidor, y una franja amarilla lo indica. |
+| 1:33 | Por dentro, las dos apps usan un solo cliente API: en modo demo responde un servidor simulado con las mismas rutas, permisos y validaciones que la API Rails. |
 
-> Aproveché lo que solo tiene el teléfono. Con el GPS, «Cerca de mí» ordena los locales por distancia; el cálculo lo hace PostgreSQL con la fórmula de Haversine. Y en modo sin conexión, la app muestra los últimos datos guardados y los gastos nuevos quedan en una cola que se sincroniza sola cuando vuelve internet. Además, la app se instala como APK en Android.
+## 8. Funciones que solo tienen sentido en el teléfono · 0:50
+
+> Aproveché lo que solo tiene el teléfono. Con el GPS, «Cerca de mí» ordena los locales por distancia; el cálculo lo hace PostgreSQL con la fórmula de Haversine. Y sin conexión, la app muestra los últimos datos guardados y los gastos nuevos quedan en una cola que se sincroniza sola cuando vuelve internet.
 
 ## 9. La API decide quién puede hacer qué · 1:00
 
@@ -46,7 +62,7 @@ Presentación individual de Ian Tseng Pereira. Formato: **10 minutos de exposici
 
 ## 10. Calidad construida desde el código · 0:50
 
-> Para asegurar la calidad hay 169 pruebas automáticas: 125 en la API con RSpec, 26 en el móvil con Jest y 18 en la web con Vitest. Corren en GitHub Actions en cada Pull Request. Trabajé con ramas por funcionalidad, Pull Requests a main y una rama production, y la API está documentada con Swagger.
+> Para asegurar la calidad hay 192 pruebas automáticas: 128 en la API con RSpec, 39 en el móvil con Jest y 25 en la web con Vitest. Corren en GitHub Actions en cada Pull Request. Trabajé con ramas por funcionalidad, Pull Requests a main y una rama production, y la API está documentada con Swagger.
 
 ## 11. Del prototipo a una plataforma real · 0:45
 
@@ -66,4 +82,5 @@ Respuestas cortas en `docs/GUIA_DEFENSA.md` (sección *Preguntas probables*). La
 - **¿Dónde se guarda el token?** En `expo-secure-store` (Keychain o Keystore, cifrado). No en AsyncStorage, que es texto plano.
 - **¿Ocultar el botón basta?** No: la API vuelve a verificar con Pundit, y un intento directo recibe 403.
 - **¿Por qué la distancia se calcula en el backend?** Para que web y móvil usen la misma regla.
+- **¿La demo usa la API real?** No: es un servidor simulado dentro de la app, con las mismas rutas, permisos y validaciones, y datos de ejemplo. En producción la web y la APK llaman a la API Rails publicada; la demo sirve para mostrar todo aunque el servidor no esté disponible.
 - **¿Qué pasa sin internet?** Muestra los datos guardados con su fecha; los gastos quedan en cola y se envían al volver la red. La API los valida igual.

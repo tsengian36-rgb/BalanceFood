@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { expo as appConfig } from "../../app.json";
-import { getApiUrl } from "../config";
+import { getApiUrl, isDemoUrl } from "../config";
 import { authApi } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { FormScreen } from "../components/Screen";
@@ -88,7 +88,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.rowTitle}>Servidor</Text>
           <Text style={styles.rowText} numberOfLines={1}>
-            {server || "Sin configurar"}
+            {isDemoUrl(server) ? "Modo demo (sin servidor)" : server || "Sin configurar"}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.muted} />

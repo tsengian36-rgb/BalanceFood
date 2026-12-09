@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
+import { isUnreachable } from "../lib/errors";
 import { readCache, writeCache } from "../offline/cache";
 
 // Carga datos de la API cada vez que la pantalla recibe el foco (así el listado se ve
 // actualizado al volver de un formulario). Expone loading, refreshing (pull-to-refresh) y error.
 //
-// Con `cacheKey`, guarda la última respuesta exitosa; si no hay conexión (status 0) muestra
+// Con `cacheKey`, guarda la última respuesta exitosa; si no se alcanza la API (sin internet o
+// servidor caído) muestra
 // esa copia y entrega `stale` con la fecha en que se guardó (modo sin conexión).
 export function useApi(loader, deps = [], { cacheKey } = {}) {
   const [data, setData] = useState(null);
@@ -37,8 +39,8 @@ export function useApi(loader, deps = [], { cacheKey } = {}) {
         if (id !== requestId.current) return;
         setError(err);
         // Sin conexión con datos ya cargados: se mantienen y se avisa desde cuándo son.
-        if (err?.status === 0 && hasData.current && lastLoadedAt.current) setStale(lastLoadedAt.current);
-        if (cacheKey && err?.status === 0 && !hasData.current) {
+        if (isUnreachable(err) && hasData.current && lastLoadedAt.current) setStale(lastLoadedAt.current);
+        if (cacheKey && isUnreachable(err) && !hasData.current) {
           const cached = await readCache(cacheKey);
           if (cached && id === requestId.current) {
             hasData.current = true;
